@@ -1,0 +1,5 @@
+.firebase/
+node_modules/
+.firebaserc
+*.log
+.DS_Store

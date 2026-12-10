@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function myUser() { return get(userPath()).data; }
+    function activeUser() { return signedIn() && exists(userPath()) && myUser().active == true; }
+    function myBranch() { return myUser().get('branch', ''); }
+    function isAdmin() { return activeUser() && myUser().role == 'admin'; }
+    // administrator of all branches
+    function isSuper() { return isAdmin() && myBranch() == '*'; }
+    // administrator of one branch
+    function isBranchAdmin() { return isAdmin() && myBranch() != '*' && myBranch() != ''; }
+    function adminOf(b) { return isAdmin() && (myBranch() == '*' || myBranch() == b); }
+    function shiftOf(b) { return activeUser() && myUser().role == 'shift' && myBranch() == b; }
+    function setupDoc() { return /databases/$(database)/documents/meta/setup; }
+    function setupDone() { return exists(setupDoc()); }
+
+    // First setup: only once
+    match /meta/setup {
+      allow read: if true;
+      allow create: if signedIn() && !setupDone() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // List of branches
+    match /meta/branches {
+      allow read: if activeUser();
+      allow write: if isSuper();
+    }
+
+    // Users
+    match /users/{uid} {
+      allow read: if signedIn() && (
+        request.auth.uid == uid
+        || isSuper()
+        || (isBranchAdmin() && resource.data.get('branch', '') == myBranch()));
+
+      allow create: if isSuper()
+        || (isBranchAdmin() && request.resource.data.branch == myBranch())
+        || (signedIn() && request.auth.uid == uid && !setupDone()
+            && getAfter(setupDoc()).data.by == uid
+            && request.resource.data.role == 'admin'
+            && request.resource.data.branch == '*'
+            && request.resource.data.active == true);
+
+      allow update: if
+        // all-branches admin (cannot lock themselves out)
+        (isSuper() && (uid != request.auth.uid
+            || (request.resource.data.role == 'admin' && request.resource.data.active == true
+                && request.resource.data.branch == '*')))
+        // branch admin, only for users of their own branch
+        || (isBranchAdmin() && resource.data.get('branch', '') == myBranch()
+            && request.resource.data.branch == myBranch()
+            && (uid != request.auth.uid
+                || (request.resource.data.role == 'admin' && request.resource.data.active == true)));
+      allow delete: if false;
+    }
+
+    // A branch's full schedule: its admins and shift supervisors
+    // Shift supervisors cannot change Settings
+    match /branches/{b}/data/state {
+      allow read: if adminOf(b) || shiftOf(b);
+      allow create: if adminOf(b);
+      allow update: if adminOf(b)
+        || (shiftOf(b) && request.resource.data.settings == resource.data.settings);
+      allow delete: if false;
+    }
+
+    // Each employee's schedule: an employee reads ONLY their own, in their branch
+    match /branches/{b}/my/{empId} {
+      allow read: if adminOf(b) || shiftOf(b)
+        || (activeUser() && myUser().role == 'employee' && myBranch() == b && myUser().empId == empId);
+      allow write: if adminOf(b) || shiftOf(b);
+    }
+  }
+}

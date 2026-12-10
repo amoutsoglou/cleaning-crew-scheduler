@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Πρόγραμμα Συνεργείου</title>
+<link rel="icon" id="fav" href="data:,"><meta name="theme-color" content="#1d3557">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: πρακτικό εργαλείο αφεντικού συνεργείου, καθαρό και ήρεμο
+   IDEA: το φύλλο δρομολογίου που κρέμεται στον πίνακα της αποθήκης
+   PICTURE: οι κάρτες δρομολογίων με μεγάλες ώρες
+   COLOUR and TYPE: βαθύ μπλε, λευκό, κίτρινο λεμονιού για προσοχή · Commissioner
+   LAYOUT: μπάρα με καρτέλες, εργαλεία εβδομάδας, πλέγμα καρτών */
+:root{color-scheme:light dark;--navy:#1d3557;--mag:#e76f51;--teal:#2a9d8f;--bg:light-dark(#f6f7fb,#0d2136);--card:light-dark(#fff,#132b44);--ink:light-dark(#13253a,#eaf1f7);--mut:light-dark(#5a6878,#9fb2c4);--line:light-dark(#dfe4ec,#24405e);--pri:light-dark(#17385b,#5ccbd6);--pri2:light-dark(#eaeef5,#18334f);--acc:#ffc93c;--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Commissioner,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+button.p{background:var(--pri);border-color:var(--pri);color:light-dark(#fff,#0d2136);font-weight:600}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;min-height:40px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-block:14px 0}
+.brand{display:flex;align-items:center;gap:14px;flex:1 1 auto}.brand img{height:62px;width:auto;display:block}.wm{font-size:28px;font-weight:700;color:var(--mag);letter-spacing:-.5px;line-height:1}
+#lang{min-height:36px;padding:0 10px;font-size:13px;font-weight:700;background:transparent;color:#fff;border-color:#ffffff66}
+h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:600;color:#dfe9f3}h1 small{display:block;font-size:14px;font-weight:600;color:var(--teal)}
+#city{min-height:36px;font-size:14px;background:#ffffff14;color:#fff;border-color:#ffffff55}#city option{color:#13253a}
+#st{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;margin-top:14px}
+nav button{background:transparent;border:0;color:#d7e3ef;border-radius:10px 10px 0 0;font-weight:600}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 3px 0 var(--mag)}
+nav button{flex:none;white-space:nowrap}
+#who{display:flex;align-items:center;gap:10px;font-size:14px}#who button{min-height:36px;background:transparent;color:#fff;border-color:#ffffff66;font-size:14px}
+body:not([data-role=admin]) [data-role=admin]{display:none!important}
+body:not([data-super]) [data-super]{display:none!important}
+body[data-role=employee] nav,body[data-role=employee] main>section:not(#me){display:none!important}
+body:not([data-role]) nav{visibility:hidden}
+@media(max-width:600px){
+ .hd{padding-top:14px}#st{flex-basis:100%}
+ nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:12px;margin-top:10px}
+ nav button{border-radius:10px;background:#ffffff1f;color:#fff}
+ nav button[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:inset 0 -3px 0 var(--mag)}
+ .brand img{height:46px}
+}
+</style>
+<header><div class="wrap">
+ <div class="hd"><div class="brand"><span id="bLogo"></span><h1>Πρόγραμμα Συνεργείου<small id="cityN"></small></h1></div><select id="city" hidden aria-label="Πόλη"></select><span id="st">Φόρτωση…</span><button id="lang" type="button" title="Language">English</button><span id="who" hidden><span id="whoN"></span><button id="lo">Αποσύνδεση</button></span></div>
+ <nav class="scroll" role="tablist">
+  <button role="tab" data-tab="prog" aria-selected="true">Πρόγραμμα</button>
+  <button role="tab" data-tab="stat">Στατιστικά</button>
+  <button role="tab" data-tab="bld">Πολυκατοικίες</button>
+  <button role="tab" data-tab="emp">Υπάλληλοι</button>
+  <button role="tab" data-tab="lv">Άδειες & Αργίες</button>
+  <button role="tab" data-tab="usr" data-role="admin">Χρήστες</button>
+  <button role="tab" data-tab="set" data-role="admin">Ρυθμίσεις</button>
+ </nav>
+</div></header>
+
+<style>
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 12px}
+.tb .sp{flex:1}
+.wk{font-weight:700;font-size:18px;min-width:12ch;text-align:center}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.days button.cld{text-decoration:line-through;color:var(--mut)}
+.days button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
+.sum{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 14px;color:var(--mut)}
+.sum b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.warn{background:light-dark(#fff6d6,#3a3010);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ch{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--pri2)}
+.ch b{font-size:17px}.ch span{color:var(--mut);font-size:13px;white-space:nowrap;text-align:right}
+.card ol{list-style:none;margin:0;padding:4px 0}
+.card li{display:grid;grid-template-columns:62px 1fr;gap:2px 10px;padding:9px 14px;border-top:1px solid var(--line)}
+.card li:first-child{border-top:0}
+.t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--pri);line-height:1.2}
+.n{font-weight:600;line-height:1.3}.m{color:var(--mut);font-size:13px}
+.card li select{grid-column:2;font-size:13px;min-height:32px;padding:2px 6px;margin-top:4px;width:100%}
+.mv{font-size:12px;color:var(--pri);font-weight:600}
+.empty{padding:16px 14px;color:var(--mut)}
+.ch .nm{white-space:normal;text-align:left;color:inherit;font-size:inherit}.ch .nm span{color:var(--mut);font-size:13px;text-align:left}.ab{min-height:36px;padding:0 10px;font-size:13px;flex:none}
+.card.off{opacity:.75}.card.off .ch{background:transparent}
+.card.un .ch{background:light-dark(#fff1cc,#3a3010)}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--pri2);font-size:14px}
+.wt td{font-size:13px}.wt td b{font-size:14px;white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sh{display:none}
+@media(max-width:600px){
+ .tb{gap:6px}.tb .sp{display:none}
+ .tb [data-pr]{flex:1 1 30%;padding:0 6px;font-size:14px;line-height:1.15}
+ .days{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .days button{padding:0 4px;font-size:15px}
+ .lg{display:none}.sh{display:inline}
+ .sum{gap:4px 16px;font-size:14px}.sum b{font-size:17px}
+ #bt,#et{background:transparent}
+ #bt tr:first-child,#et tr:first-child{display:none}
+ #bt tr,#et tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+ #bt td,#et td{border:0;padding:0;white-space:normal!important}
+ #bt td:first-child,#et td:first-child,#bt td:nth-child(4),#et td:nth-child(2){grid-column:1/-1}
+ #bt input:not([type=checkbox]),#bt select,#et input:not([type=checkbox]){width:100%!important;min-width:0!important}
+ #bt td:last-child,#et td:last-child{text-align:right}
+ #bt label,#et label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin:6px 12px 0 0;min-width:auto}
+ #bt input[type=checkbox],#et input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+ #et tr{grid-template-columns:1fr 1fr auto}
+ .wk{font-size:16px;min-width:0}#tw{padding:0 10px}
+ #et td.num{text-align:left;align-self:center;color:var(--mut)}
+ #et td.num::before{content:'Σταθερές: '}
+}
+</style>
+<main class="wrap">
+<section id="prog">
+ <div class="tb">
+  <button id="pw" aria-label="Προηγούμενη εβδομάδα">‹</button>
+  <span class="wk" id="wk"></span>
+  <button id="nw" aria-label="Επόμενη εβδομάδα">›</button>
+  <button id="tw">Σήμερα</button>
+  <span class="sp"></span>
+  <button class="p" data-pr="day">Εκτύπωση ημέρας</button>
+  <button data-pr="week">Εκτύπωση εβδομάδας</button>
+  <button data-pr="sheets">Φύλλα ανά υπάλληλο</button>
+ </div>
+ <div class="days" id="days"></div>
+ <div class="sum" id="sum"></div>
+ <div id="wr"></div>
+ <div id="out"></div>
+</section>
+
+<section id="stat" hidden>
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px;margin-bottom:18px}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kp b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--pri)}
+.kp span{color:var(--mut);font-size:13px}
+.pn{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;padding-bottom:40px}
+.pn>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pn h2{font-size:17px;margin:0 0 4px}.pn p.m{margin:0 0 10px}
+.br{display:grid;grid-template-columns:minmax(0,9.5em) 1fr auto;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
+.br>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br i{display:block;height:14px;border-radius:4px;background:var(--pri);min-width:2px}
+.br i.lo{background:var(--acc)}.br i.cap{background:var(--line);position:relative}
+.br .tr{background:var(--pri2);border-radius:4px;position:relative}
+.ht{min-width:560px}.ht th:first-child,.ht td:first-child{position:sticky;left:0;background:var(--card)}.ht tr:last-child th{background:var(--pri2)}
+.br em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut);font-size:13px;text-align:right}
+</style>
+ <div class="tb">
+  <button data-wk="-1" aria-label="Προηγούμενη εβδομάδα">‹</button><span class="wk" id="swk"></span><button data-wk="1" aria-label="Επόμενη εβδομάδα">›</button>
+  <select id="sper" aria-label="Περίοδος"><option value="1">1 εβδομάδα</option><option value="4">4 εβδομάδες από αυτή</option><option value="m">Ολόκληρος μήνας</option><option value="13">3 μήνες (13 εβδομάδες) από αυτή</option></select>
+  <span class="sp"></span><button data-pr="hours">Εκτύπωση ωρών (υπάλληλοι & πολυκατοικίες)</button>
+ </div>
+ <div class="kp" id="kp"></div>
+ <div class="pn" id="pn"></div>
+</section>
+
+<section id="bld" hidden>
+ <div class="tb">
+  <input id="q" type="search" placeholder="Αναζήτηση πολυκατοικίας ή περιοχής" style="flex:1 1 260px">
+  <button class="p" id="addB">+ Νέα πολυκατοικία</button>
+  <button data-xup>Ανέβασμα Excel</button>
+  <button data-xdl>Λήψη Excel</button>
+  <button id="impT">Επικόλληση</button>
+ </div>
+ <div id="imp" hidden class="card" style="padding:14px;margin-bottom:14px">
+  <p style="margin:0 0 8px">Μία πολυκατοικία ανά γραμμή: <b>Όνομα/Διεύθυνση ; Περιοχή ; Λεπτά ; Ημέρες</b> Στις ημέρες γράψτε <code>2x</code> για «2 φορές την εβδομάδα, όποτε βολεύει» ή αριθμούς ημερών, π.χ. <code>135</code> = Δευτέρα, Τετάρτη, Παρασκευή. Αν το αφήσετε κενό σημαίνει 1 φορά την εβδομάδα. Παράδειγμα: <code>Αγ. Λαζάρου 12 ; Κέντρο ; 40 ; 2x</code>. Μπορείτε να κάνετε επικόλληση από Excel.</p>
+  <textarea id="impX" rows="6" style="width:100%"></textarea>
+  <div class="tb" style="margin:8px 0 0"><button class="p" id="impGo">Προσθήκη</button><label><input type="checkbox" id="impRep"> Αντικατάσταση όλων</label><span id="impMsg" class="m"></span></div>
+ </div>
+ <div class="sum" id="load"></div>
+ <div class="scroll"><table id="bt"></table></div>
+ <p class="m" style="margin-bottom:40px">Οι ημέρες δείχνουν πότε καθαρίζεται κάθε πολυκατοικία. «Σταθερός» σημαίνει ότι πηγαίνει πάντα ο ίδιος υπάλληλος, ακόμη και στο κυλιόμενο πρόγραμμα.</p>
+</section>
+
+<section id="emp" hidden>
+ <div class="tb"><button class="p" id="addE">+ Νέος υπάλληλος</button><button data-xup>Ανέβασμα Excel</button><button data-xdl>Λήψη Excel</button></div>
+ <p class="m" style="margin-top:0">Κενό «Μέγ. ανά ημέρα» = χρησιμοποιείται η γενική ρύθμιση.</p>
+ <div class="scroll"><table id="et"></table></div>
+</section>
+
+<section id="lv" hidden>
+<style>.lf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+.lf label{display:grid;gap:4px;font-size:14px;font-weight:600}.lf input,.lf select{width:100%}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--mag);color:#fff;margin-left:6px}
+.chip.f{background:var(--pri2);color:var(--ink)}
+@media(max-width:600px){#ht th:nth-child(2),#ht td:nth-child(2){display:none}#ht td,#ht th{padding:6px 8px}}
+@media(max-width:600px){#lt tr:first-child{display:none}#lt tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 12px;border-bottom:1px solid var(--line)}#lt td{border:0;padding:0}#lt{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}#lt td:nth-child(n+2):not(:last-child){grid-column:1;color:var(--mut);font-size:14px}#lt td:last-child{grid-row:1/span 4;grid-column:2;align-self:center}}
+</style>
+ <form class="lf" id="lfm">
+  <label>Υπάλληλος<select id="lE" required></select></label>
+  <label>Από<input type="date" id="lF" required></label>
+  <label>Έως<input type="date" id="lT" required></label>
+  <label>Τύπος<select id="lY"><option value="adeia">Άδεια</option><option value="asth">Ασθένεια</option><option value="allo">Άλλο</option></select></label>
+  <label>Σημείωση<input id="lN" placeholder="προαιρετικά"></label>
+  <button class="p" type="submit">Καταχώριση άδειας</button>
+ </form>
+ <p id="lMsg" class="m" style="margin-top:-6px"></p>
+ <div class="scroll"><table id="lt"></table></div>
+ <h2 style="font-size:18px;margin:26px 0 8px">Σύνολα έτους <span id="lyr"></span></h2>
+ <div class="scroll"><table id="ly"></table></div>
+ <h2 style="font-size:22px;margin:34px 0 4px">Αργίες & κλειστές ημέρες</h2>
+ <p class="m" style="margin:0 0 10px">Τις κλειστές ημέρες δεν βγαίνει πρόγραμμα. Οι πολυκατοικίες εκείνης της ημέρας πάνε αυτόματα σε άλλη μέρα της ίδιας εβδομάδας. Οι επίσημες αργίες υπολογίζονται μόνες τους κάθε χρόνο, μαζί με όσες εξαρτώνται από το Πάσχα. Ξετικάρετε όποια αργία δουλεύετε.</p>
+ <div class="tb"><button data-hy="-1" aria-label="Προηγούμενο έτος">‹</button><span class="wk" id="hyr"></span><button data-hy="1" aria-label="Επόμενο έτος">›</button></div>
+ <div class="scroll"><table id="ht"></table></div>
+ <form class="lf" id="cfm">
+  <label>Κλειστά από<input type="date" id="cF" required></label>
+  <label>Έως<input type="date" id="cT" required></label>
+  <label>Λόγος<input id="cN" placeholder="π.χ. Πολιούχος, γιορτινό κλείσιμο" required></label>
+  <button class="p" type="submit">Προσθήκη κλειστών ημερών</button>
+ </form>
+ <p id="cMsg" class="m" style="margin:-6px 0 40px"></p>
+</section>
+
+<section id="usr" hidden>
+<style>#ut select{min-height:36px}#ut td{vertical-align:middle}
+@media(max-width:600px){#ut tr:first-child{display:none}#ut tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:12px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:12px}#ut td{border:0;padding:0}#ut td:nth-child(1),#ut td:nth-child(2){grid-column:1/-1}#ut{background:transparent}#ut select{width:100%}}</style>
+ <form class="lf" id="uf">
+  <label>Όνομα<input id="uN" required placeholder="π.χ. Όλγα"></label>
+  <label>Email<input id="uE" type="email" required placeholder="olga@..."></label>
+  <label>Ρόλος<select id="uR"><option value="admin">Διαχειριστής</option><option value="shift">Υπεύθυνος βάρδιας</option><option value="employee" selected>Υπάλληλος</option></select></label>
+  <label id="uXl">Υπάλληλος στο πρόγραμμα<select id="uX"></select></label>
+  <label id="uSl" data-super style="display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="uS" style="width:20px;height:20px;min-height:0"> Διαχειριστής όλων των πόλεων</label>
+  <button class="p" type="submit">Δημιουργία χρήστη</button>
+ </form>
+ <p id="uMsg" class="m" style="margin-top:-6px"></p>
+ <div class="scroll"><table id="ut"></table></div>
+ <div class="card" style="padding:14px 16px;margin:18px 0 40px">
+  <b>Ρόλοι</b>
+  <p style="margin:6px 0 0"><b>Διαχειριστής</b>: όλα, μαζί με Ρυθμίσεις και Χρήστες.<br><b>Υπεύθυνος βάρδιας</b>: πρόγραμμα, απουσίες, άδειες, αργίες, πολυκατοικίες, υπάλληλοι, στατιστικά. Όχι Ρυθμίσεις και Χρήστες.<br><b>Υπάλληλος</b>: βλέπει μόνο το δικό του πρόγραμμα, 6 εβδομάδες μπροστά, και το τυπώνει.</p>
+  <p class="m" style="margin:8px 0 0">Ο νέος χρήστης παίρνει email για να ορίσει μόνος του τον κωδικό του. Ένας χρήστης που φεύγει απενεργοποιείται και δεν μπορεί πια να μπει.</p>
+ </div>
+</section>
+
+<section id="me" hidden>
+ <div class="tb"><button id="mp" aria-label="Προηγούμενη εβδομάδα">‹</button><span class="wk" id="mwk"></span><button id="mn" aria-label="Επόμενη εβδομάδα">›</button><span class="sp"></span><button class="p" id="mpr">Εκτύπωση εβδομάδας</button></div>
+ <div class="grid" id="mg"></div>
+ <p class="m" id="mu" style="margin-bottom:40px"></p>
+</section>
+
+<section id="set" hidden>
+<style>.fs{display:grid;gap:14px;max-width:560px;margin:20px 0 40px}.fs label{display:grid;gap:4px;font-weight:600}.fs small{font-weight:400;color:var(--mut)}</style>
+ <div class="fs">
+  <label>Ώρα έναρξης<input type="time" id="sStart"></label>
+  <label>Μετακίνηση μεταξύ πολυκατοικιών (λεπτά)<input type="number" min="0" id="sTravel"><small>Στην ίδια περιοχή. Αλλαγή περιοχής μετράει διπλάσιο χρόνο.</small></label>
+  <label>Μέγιστες πολυκατοικίες ανά υπάλληλο / ημέρα<input type="number" min="1" id="sMax"></label>
+  <label>Μέγιστη διάρκεια βάρδιας (λεπτά)<input type="number" min="60" id="sMin"><small>Μαζί με τις μετακινήσεις. 480 = 8 ώρες.</small></label>
+  <label>Κυλιόμενο πρόγραμμα
+   <select id="sRot"><option value="none">Όχι, σταθερές αναθέσεις</option><option value="weekly">Ναι, εναλλαγή κάθε εβδομάδα</option><option value="biweekly">Ναι, εναλλαγή κάθε 2 εβδομάδες</option><option value="daily">Ναι, εναλλαγή κάθε ημέρα</option></select>
+   <small>Οι υπάλληλοι αλλάζουν δρομολόγια με τη σειρά, ώστε να γνωρίζουν όλοι όλες τις πολυκατοικίες.</small></label>
+  <div class="card" style="padding:14px" data-super><b>Πόλεις</b><p class="m" style="margin:4px 0 10px">Κάθε πόλη έχει δικά της δεδομένα, πρόγραμμα και χρήστες. Τη βλέπετε μόνο εσείς, ως διαχειριστής όλων των πόλεων.</p>
+   <div id="brL" style="display:grid;gap:8px"></div>
+   <form id="brF" class="tb" style="margin:10px 0 0"><input id="brN" placeholder="Νέα πόλη, π.χ. Βόλος" required style="flex:1 1 180px"><button type="submit">Προσθήκη πόλης</button></form>
+   <p id="brM" class="m" style="margin:6px 0 0"></p>
+  </div>
+  <div class="card" style="padding:14px"><b>Δεδομένα <span id="dCity"></span></b><p class="m" style="margin:4px 0 10px">Αντίγραφο ασφαλείας ως κείμενο και επαναφορά. Για τακτικό αντίγραφο χρησιμοποιήστε τη «Λήψη Excel».</p>
+   <div class="tb" style="margin:0"><button id="bk">Αντιγραφή αντιγράφου</button><button id="rs">Φόρτωση δοκιμαστικών (demo)</button><button id="clr" style="color:var(--bad);border-color:var(--bad)">Διαγραφή όλων των δεδομένων</button></div>
+   <textarea id="bkX" rows="4" style="width:100%;margin-top:10px" placeholder="Επικολλήστε εδώ αντίγραφο για επαναφορά"></textarea>
+   <div class="tb" style="margin:8px 0 0"><button id="rsGo">Επαναφορά από κείμενο</button><span id="bkMsg" class="m"></span></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="wrap m" style="font-size:12px;padding-bottom:24px">Δημιουργία: Αθανάσιος Μουτσόγλου · <a href="https://github.com/amoutsoglou/cleaning-crew-scheduler" style="color:inherit">GitHub</a></footer>
+
+<div id="auth" hidden style="position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:grid;place-items:center;padding:20px">
+ <style>#auth .card{width:min(100%,400px);padding:24px;overflow:hidden}#auth h2{margin:0 0 4px;font-size:24px}#auth form{display:grid;gap:12px;margin-top:16px}#auth label{display:grid;gap:4px;font-weight:600;font-size:14px}#auth input{width:100%}.lnk{background:none;border:0;color:var(--pri);text-decoration:underline;padding:0;min-height:36px}</style>
+ <div class="card">
+  <div id="aLogo" style="background:var(--navy);margin:-24px -24px 18px;padding:18px;border-radius:12px 12px 0 0;text-align:center;position:relative"></div>
+  <h2 id="aT">Σύνδεση</h2><p class="m" style="margin:0">Πρόγραμμα Συνεργείου</p>
+  <form id="lgf">
+   <label>Email<input id="aE" type="email" autocomplete="username" required></label>
+   <label>Κωδικός<input id="aP" type="password" autocomplete="current-password" required></label>
+   <button class="p" type="submit">Σύνδεση</button>
+   <button class="lnk" type="button" id="fg">Ξέχασα τον κωδικό</button>
+  </form>
+  <form id="suf" hidden>
+   <p style="margin:0">Δεν υπάρχει ακόμη κανένας χρήστης. Δημιουργήστε τον πρώτο <b>διαχειριστή όλων των πόλεων</b>. Τους υπόλοιπους τους προσθέτετε μετά από την καρτέλα «Χρήστες».</p>
+   <label>Όνομα<input id="sN" required></label>
+   <label>Email<input id="sE" type="email" autocomplete="username" required></label>
+   <label>Κωδικός (τουλάχιστον 8 χαρακτήρες)<input id="sP" type="password" autocomplete="new-password" minlength="8" required></label>
+   <label>Ξανά ο κωδικός<input id="sP2" type="password" autocomplete="new-password" minlength="8" required></label>
+   <button class="p" type="submit">Δημιουργία διαχειριστή</button>
+  </form>
+  <p id="aM" role="status" style="margin:14px 0 0;min-height:1.5em"></p>
+  <button id="lang2" type="button" class="lnk" style="margin-top:4px">English</button>
+ </div>
+</div>
+
+<div id="dlg" hidden style="position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9">
+ <div class="card" style="padding:20px;max-width:440px;max-height:90vh;overflow:auto"><div id="dlgT" style="margin-bottom:14px;white-space:pre-line"></div><div class="tb" style="margin:0" id="dlgB"></div></div>
+</div>
+<div id="pa"></div>
+<style>
+@media print{header,main,#dlg{display:none!important}#pa{display:block!important}body{background:#fff;color:#000}}
+#pa{display:none}
+</style>
+
+<script type="module">
+import C from './config.js';
+import EN from './i18n-en.js';
+const cfg=C.firebase||{},BRAND={name:'Crew Scheduler',tagline:'',logo:'',colors:{},...(C.brand||{})};
+let LANG='el';try{LANG=localStorage.getItem('crew-lang')||C.lang||'el'}catch(e){LANG=C.lang||'el'}
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,onSnapshot,writeBatch,query,where} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+{
+const DAYS=LANG==='en'?['Monday','Tuesday','Wednesday','Thursday','Friday']:['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή'],DS=LANG==='en'?['Mon','Tue','Wed','Thu','Fri']:['Δε','Τρ','Τε','Πε','Πα'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const hrs=m=>LANG==='en'?(Math.floor(m/60)+'h '+(m%60?m%60+'m':'')).trim():(Math.floor(m/60)+'ώ '+(m%60?m%60+'λ':'')).trim();
+
+/* ---------- γλώσσα (EN/EL) ----------
+   Το κείμενο της σελίδας γράφεται στα ελληνικά. Όταν η γλώσσα είναι EN,
+   κάθε κείμενο που εμφανίζεται περνά από το λεξικό του i18n-en.js. */
+const GR=/[Ά-ώ]/;
+const WORDS=(EN.words||[]).map(([g,e])=>[new RegExp('(?<![\\p{L}])'+g.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','gu'),e]).sort((a,b)=>b[0].source.length-a[0].source.length);
+function tr(t){
+ if(LANG!=='en'||!t||!GR.test(t))return t;
+ const m=t.match(/^(\s*)([\s\S]*?)(\s*)$/),core=m[2];
+ let out=EN.exact[core];
+ if(out==null){out=core;for(const [re,rep] of EN.patterns||[]){if(re.test(out)){out=out.replace(re,typeof rep==='function'?(...a)=>rep(...a.map(x=>typeof x==='string'?(EN.exact[x]??x):x)):rep);break}}
+  if(GR.test(out))for(const [re,e] of WORDS)out=out.replace(re,e)}
+ return m[1]+out+m[3];
+}
+const TA=['placeholder','aria-label','title','alt'];
+function trNode(n){if(n.nodeType===3){if(n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+ else if(n.nodeType===1){if(n.closest?.('[translate=no]'))return;for(const a of TA){const v=n.getAttribute?.(a);if(v&&GR.test(v)){const w=tr(v);if(w!==v)n.setAttribute(a,w)}}}}
+function trTree(root){if(LANG!=='en'||!root)return;trNode(root);const w=document.createTreeWalker(root,5);let n;while(n=w.nextNode()){if(n.nodeType===3&&n.parentNode?.closest?.('[translate=no]'))continue;trNode(n)}}
+if(LANG==='en'){trTree(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trTree);else trNode(m.target)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:TA})}
+
+/* ---------- μάρκα ---------- */
+(function brand(){
+ const r=document.documentElement.style,c=BRAND.colors||{};
+ if(c.primary)r.setProperty('--navy',c.primary);if(c.accent)r.setProperty('--mag',c.accent);if(c.accent2)r.setProperty('--teal',c.accent2);
+ $('#bLogo').innerHTML=BRAND.logo?`<img src="${esc(BRAND.logo)}" alt="${esc(BRAND.name)}">`:`<span class="wm">${esc(BRAND.name)}</span>`;
+ $('#aLogo').innerHTML=(BRAND.logo?`<img src="${esc(BRAND.logo)}" alt="${esc(BRAND.name)}" style="height:110px">`:`<span class="wm" style="font-size:40px">${esc(BRAND.name)}</span>`)+(BRAND.tagline?`<div style="color:#fff;font-size:12px;letter-spacing:1px;margin-top:6px">${esc(BRAND.tagline)}</div>`:'');
+ document.title=BRAND.name+' · '+tr('Πρόγραμμα Συνεργείου');document.documentElement.lang=LANG;
+ const p=c.primary||'#1d3557',a=c.accent||'#e76f51',b=c.accent2||'#2a9d8f';
+ $('#fav').href='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${p}"/><rect x="14" y="18" width="36" height="30" rx="4" fill="none" stroke="${b}" stroke-width="4"/><path d="M14 28h36" stroke="${b}" stroke-width="4"/><circle cx="40" cy="39" r="5" fill="${a}"/></svg>`);
+ document.querySelector('meta[name=theme-color]').content=p;
+ for(const id of ['#lang','#lang2']){const el=$(id);if(!el)continue;el.textContent=LANG==='en'?'Ελληνικά':'English';el.setAttribute('translate','no');el.onclick=()=>{try{localStorage.setItem('crew-lang',LANG==='en'?'el':'en')}catch(e){}location.reload()}}
+})();
+const dd=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+
+function sample(){
+ const names=LANG==='en'?['Maria P.','George K.','Helen D.','Nick A.','Sophia M.','Jim T.','Kate L.','John R.','Anna S.','Costas B.','Vicky Z.','Peter C.','Christina N.','Tom O.','Eva G.']:['Μαρία Π.','Γιώργος Κ.','Ελένη Δ.','Νίκος Α.','Σοφία Μ.','Δημήτρης Τ.','Κατερίνα Λ.','Γιάννης Ρ.','Αννα Σ.','Κώστας Β.','Βασιλική Ζ.','Παναγιώτης Χ.','Χριστίνα Ν.','Θανάσης Ο.','Ευαγγελία Γ.'];
+ const areas=LANG==='en'?['Centre','North','South','East','West','Seaside']:['Κέντρο','Βόρεια','Νότια','Ανατολικά','Δυτικά','Παραλία'];
+ const streets=LANG==='en'?['Oak St','Elm Ave','Park Rd','High St','Mill Ln','Church St','Station Rd','Victoria Rd','Green Ln','King St','Queen St','Bridge Rd','Hill St','Lake Rd','River Ln']:['Αγ. Λαζάρου','Ελευθερίου Βενιζέλου','25ης Μαρτίου','Αθηνών','Μεγ. Αλεξάνδρου','Ηρώων Πολυτεχνείου','Κομνηνών','Παπαφλέσσα','Ολύμπου','Σαγγαρίου','Πλάτωνος','Αριστοτέλους','Δίου','Πιερίδων','Ζήνωνος'];
+ const mins=[20,20,30,30,40,45,60,60,30,40];
+ const pat=[[0,1,2,3,4],[0,2,4],[1,3],[0,2,4],[0,3],[1,4],[2],[0,1,2,3,4],[1,3],[0,2,4]];
+ const employees=names.map(n=>({id:uid(),name:n,maxPer:''}));
+ const buildings=[];
+ for(let i=0;i<90;i++)buildings.push({id:uid(),name:streets[i%15]+' '+(2+(i*7)%58),area:areas[(i*5+Math.floor(i/15))%6],min:mins[(i*3)%10],freq:i%9===0?0:pat[(i*7)%10].length,days:i%9===0?pat[(i*7)%10].slice():[],emp:''});
+ employees[13].days=[0,1,2];employees[14].days=[2,3,4];
+ return{...empty(),employees,buildings};
+}
+function empty(){
+ return{v:1,absent:{},leaves:[],closed:[],holOff:{},employees:[],buildings:[],settings:{start:'08:00',travel:10,maxPer:5,maxMin:480,rotate:'weekly'},overrides:{}};
+}
+
+let S=null,db=null,ref=null,dl=null,saveT=0;
+const today=new Date();today.setHours(0,0,0,0);
+const dow=(today.getDay()+6)%7;
+let mon=addD(today,-dow);if(dow>4)mon=addD(mon,7);
+let cur={day:dow>4?0:dow,view:'day'};
+const EPOCH=new Date(2024,0,1);
+const wkNo=m=>Math.round((m-EPOCH)/864e5/7);
+
+function status(t){$('#st').textContent=t}
+let branch='',branches=[],isSuper=false,busy=false,fdb=null,auth=null,me=null,role='',pending=false,pubT=0,users=[],unsubs=[],myData=null,myWk=0,app2=null;
+const editor=()=>role==='admin'||role==='shift';
+const DEF_BR=C.branches?.length?C.branches:[{id:'main',name:'Κεντρικό'}];
+const stRef=(b=branch)=>doc(fdb,'branches',b,'data','state');
+const myRef=(id,b=branch)=>doc(fdb,'branches',b,'my',id);
+const cityName=(b=branch)=>(branches.find(x=>x.id===b)||{}).name||'';
+function save(){
+ if(!editor()||!fdb)return;
+ status('Αποθήκευση…');pending=true;clearTimeout(saveT);
+ saveT=setTimeout(async()=>{try{await setDoc(stRef(),JSON.parse(JSON.stringify(S)));status('Αποθηκεύτηκε');publishMy()}catch(e){status('Δεν αποθηκεύτηκε: '+(e.code||e.message))}finally{pending=false}},800);
+}
+// δημοσιεύει σε κάθε υπάλληλο μόνο το δικό του πρόγραμμα (6 εβδομάδες)
+function publishMy(){
+ clearTimeout(pubT);pubT=setTimeout(async()=>{
+  if(!editor()||!S||!S.employees.length)return;
+  const m0=addD(today,-dow+(dow>4?7:0)),data={};
+  for(const e of S.employees)data[e.id]={name:e.name,at:new Date().toISOString(),weeks:[]};
+  for(let k=0;k<6;k++){const m=addD(m0,7*k),Ps=DAYS.map((_,d)=>planDay(m,d));
+   S.employees.forEach((e,i)=>data[e.id].weeks.push({mon:ymd(m),days:Ps.map((P,d)=>{const b=P.bins[i];return{date:ymd(addD(m,d)),off:b.off?offL(b):'',closed:b.closed||'',visits:b.visits.map(v=>({s:v.s,e:v.e,n:v.b.name,a:v.b.area||'',m:+v.b.min}))}})}))}
+  try{const bt=writeBatch(fdb);for(const id in data)bt.set(myRef(id),data[id]);await bt.commit()}catch(e){status('Το πρόγραμμα των υπαλλήλων δεν ενημερώθηκε: '+(e.code||e.message))}
+ },1500);
+}
+function changed(){save();render()}
+
+/* ---------- προγραμματισμός ---------- */
+const ALL=[0,1,2,3,4];
+const COMBOS={1:[[0],[1],[2],[3],[4]],2:[[0,2],[0,3],[1,3],[1,4],[2,4]],3:[[0,2,4],[0,1,3],[1,2,4],[0,2,3],[1,3,4]],4:[[0,1,2,3],[0,1,2,4],[0,1,3,4],[0,2,3,4],[1,2,3,4]],5:[ALL]};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dateOf=(w,d)=>ymd(addD(EPOCH,w*7+d));
+const LT={adeia:'Άδεια',asth:'Ασθένεια',allo:'Άλλο'};
+function easter(y){const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,mo=Math.floor((d+e+114)/31),da=(d+e+114)%31+1;return addD(new Date(y,mo-1,da),13)}
+const HC={};
+function holidays(y){if(HC[y])return HC[y];const E=easter(y),f=(m,d,n)=>({date:ymd(new Date(y,m-1,d)),name:n});
+ return HC[y]=[f(1,1,'Πρωτοχρονιά'),f(1,6,'Θεοφάνια'),{date:ymd(addD(E,-48)),name:'Καθαρά Δευτέρα'},f(3,25,'25η Μαρτίου'),{date:ymd(addD(E,-2)),name:'Μεγάλη Παρασκευή'},{date:ymd(addD(E,1)),name:'Δευτέρα του Πάσχα'},f(5,1,'Πρωτομαγιά'),{date:ymd(addD(E,50)),name:'Αγίου Πνεύματος'},f(8,15,'Κοίμηση της Θεοτόκου'),f(10,28,'28η Οκτωβρίου'),f(12,25,'Χριστούγεννα'),f(12,26,'Σύναξη της Θεοτόκου')].sort((a,b)=>a.date.localeCompare(b.date))}
+function closedOn(x){const h=holidays(+x.slice(0,4)).find(h=>h.date===x);if(h&&!(S.holOff||{})[x])return h.name;const c=(S.closed||[]).find(c=>c.from<=x&&x<=c.to);return c?c.name:null}
+const leaveOf=(e,d,w)=>{const x=dateOf(w,d);return(S.leaves||[]).find(l=>l.emp===e.id&&l.from<=x&&x<=l.to)};
+const works=(e,d,w)=>(e.days||ALL).includes(d)&&!(S.absent||{})[w+'|'+d+'|'+e.id]&&!leaveOf(e,d,w);
+const offL=b=>b.closed?'Κλειστά':b.rest?'Ρεπό':b.leave?LT[b.leave.type]||'Άδεια':'Απουσία';
+// διαλέγει μόνο του τις ημέρες για όσες πολυκατοικίες έχουν «Χ φορές την εβδομάδα»
+function planWeek(m){
+ const st=S.settings,w=wkNo(m),tr=+st.travel||0;
+ const cl=DAYS.map((_,d)=>closedOn(dateOf(w,d))),open=ALL.filter(d=>!cl[d]);
+ const lists=[[],[],[],[],[]];if(!open.length)return{lists,w,cl};
+ const cap=DAYS.map((_,d)=>cl[d]?0:Math.max(.5,S.employees.filter(e=>works(e,d,w)).length)*(+st.maxMin||480));
+ const load=[0,0,0,0,0];
+ for(const b of S.buildings)if(!+b.freq){const x=+b.min+tr;for(const d of b.days){let t=d;
+  if(cl[d]){const c=open.filter(o=>!b.days.includes(o)&&!lists[o].includes(b)).sort((p,q)=>Math.abs(p-d)-Math.abs(q-d)||load[p]/cap[p]-load[q]/cap[q]);if(!c.length)continue;t=c[0]}
+  lists[t].push(b);load[t]+=x}}
+ const flex=S.buildings.filter(b=>+b.freq).sort((a,b)=>b.freq-a.freq||b.min-a.min||a.name.localeCompare(b.name,'el'));
+ for(const b of flex){const x=+b.min+tr;let best=null,bs=1e18;
+  const f=Math.min(open.length,Math.max(1,+b.freq));let cs=(COMBOS[f]||[]).filter(c=>c.every(d=>!cl[d]));
+  if(!cs.length)cs=kcomb(open,f);
+  for(const c of cs){const s=Math.max(...c.map(d=>(load[d]+x)/cap[d]))*1e3+c.reduce((t,d)=>t+(load[d]+x)/cap[d],0);if(s<bs){bs=s;best=c}}
+  for(const d of best){lists[d].push(b);load[d]+=x}}
+ return{lists,w,cl};
+}
+function kcomb(a,k){if(!k)return[[]];if(a.length<k)return[];const[h,...t]=a;return[...kcomb(t,k-1).map(c=>[h,...c]),...kcomb(t,k)]}
+function planDay(m,d){
+ const st=S.settings,emps=S.employees,n=emps.length,w=wkNo(m);
+ const W=planWeek(m);
+ const rot=!n?0:st.rotate==='weekly'?w%n:st.rotate==='biweekly'?Math.floor(w/2)%n:st.rotate==='daily'?(w*5+d)%n:0;
+ const closed=W.cl[d];
+ const bins=emps.map((e,i)=>{const on=!closed&&works(e,d,w);return{e,closed,off:!on,rest:!(e.days||ALL).includes(d),leave:leaveOf(e,d,w),list:[],min:0,ord:(i-rot+n*9)%n,cap:on?(+e.maxPer||+st.maxPer||5):0}});
+ const byId=Object.fromEntries(bins.map(b=>[b.e.id,b]));
+ const tr=+st.travel||0,unas=[],nOn=bins.filter(b=>!b.off).length;
+ const items=W.lists[d];
+ const free=[];
+ for(const b of items){const x=b.emp&&byId[b.emp];if(x&&!x.off){x.list.push(b);x.min+=+b.min+tr}else free.push(b)}
+ const groups={};
+ for(const b of free)(groups[b.area||'—']??=[]).push(b);
+ let chunks=[];
+ const cs=Math.max(1,Math.min(+st.maxPer||5,Math.ceil(items.length/Math.max(1,nOn))));
+ for(const a in groups){const g=groups[a].sort((x,y)=>x.name.localeCompare(y.name,'el'));for(let i=0;i<g.length;i+=cs)chunks.push(g.slice(i,i+cs))}
+ const cm=c=>c.reduce((s,b)=>s+(+b.min)+tr,0);
+ chunks.sort((a,b)=>cm(b)-cm(a)||a[0].name.localeCompare(b[0].name,'el'));
+ const place=c=>{
+  const t=cm(c);let best=null;
+  for(const b of bins)if(b.list.length+c.length<=b.cap&&b.min+t<=(+st.maxMin||480)&&(!best||b.min<best.min||(b.min===best.min&&b.ord<best.ord)))best=b;
+  if(best){best.list.push(...c);best.min+=t;return}
+  if(c.length>1){const h=Math.ceil(c.length/2);place(c.slice(0,h));place(c.slice(h));return}
+  unas.push(c[0]);
+ };
+ chunks.forEach(place);
+ // χειροκίνητες μετακινήσεις
+ const pre=w+'|'+d+'|';
+ for(const k in S.overrides){if(!k.startsWith(pre))continue;
+  const bid=k.slice(pre.length),to=byId[S.overrides[k]];if(!to||to.off)continue;
+  let b=null;
+  for(const x of bins){const i=x.list.findIndex(v=>v.id===bid);if(i>=0){b=x.list.splice(i,1)[0];x.min-=(+b.min)+tr}}
+  const ui=unas.findIndex(v=>v.id===bid);if(ui>=0)b=unas.splice(ui,1)[0];
+  if(b){b={...b,moved:1};to.list.push(b);to.min+=(+b.min)+tr}
+ }
+ const [h0,m0]=(st.start||'08:00').split(':').map(Number);
+ for(const x of bins){
+  x.list.sort((a,b)=>(a.area||'').localeCompare(b.area||'','el')||a.name.localeCompare(b.name,'el'));
+  let t=h0*60+m0,prev=null;
+  x.visits=x.list.map(b=>{if(prev!==null)t+=prev===b.area?tr:tr*2;const v={b,s:t,e:t+(+b.min)};t=v.e;prev=b.area;return v});
+  x.end=x.visits.length?t:null;x.work=x.list.reduce((s,b)=>s+(+b.min),0);
+ }
+ return{bins,unas,w};
+}
+
+/* ---------- πρόγραμμα ---------- */
+function rProg(){
+ const fri=addD(mon,4);
+ $('#wk').textContent=dd(mon)+' – '+dd(fri)+'/'+fri.getFullYear();
+ $('#days').innerHTML=DAYS.map((n,i)=>`<button aria-pressed="${cur.view==='day'&&cur.day===i}" data-d="${i}"${planWeek(mon).cl[i]?' class="cld" title="Κλειστά"':''}><span class="lg">${n}</span><span class="sh">${DS[i]}</span> ${dd(addD(mon,i))}</button>`).join('')+`<button aria-pressed="${cur.view==='week'}" data-d="w"><span class="lg">Όλη η εβδομάδα</span><span class="sh">Εβδομάδα</span></button>`;
+ if(!S.buildings.length||!S.employees.length){$('#sum').innerHTML='';$('#wr').innerHTML='';$('#out').innerHTML=`<div class="card" style="padding:20px;margin-bottom:40px"><h2 style="margin:0 0 6px;font-size:20px">Καλώς ήρθατε</h2><p style="margin:0 0 12px">Το πρόγραμμα είναι άδειο. Για να ξεκινήσετε:</p><ol style="margin:0;padding-left:20px;line-height:1.8"><li>Προσθέστε <b>υπαλλήλους</b> (${S.employees.length} τώρα) και <b>πολυκατοικίες</b> (${S.buildings.length} τώρα) από τις καρτέλες τους, ή με <b>Ανέβασμα Excel</b> από το πρότυπο.</li><li>Ελέγξτε τις <b>Ρυθμίσεις</b> (ώρα έναρξης, μετακίνηση, όρια).</li><li>Το πρόγραμμα βγαίνει αυτόματα εδώ.</li></ol></div>`;return}
+ if(cur.view==='week')return rWeek();
+ const P=planDay(mon,cur.day),act=P.bins.filter(b=>b.list.length);
+ const tot=P.bins.reduce((s,b)=>s+b.list.length,0),work=P.bins.reduce((s,b)=>s+b.work,0);
+ const last=Math.max(0,...act.map(b=>b.end));
+ $('#sum').innerHTML=`<span><b>${tot+P.unas.length}</b> πολυκατοικίες</span><span><b>${act.length}</b> υπάλληλοι σε δουλειά · ${P.bins.filter(b=>b.off).length} απόντες/ρεπό</span><span><b>${hrs(work)}</b> καθαρισμός</span><span>τελευταίο τέλος <b>${act.length?hm(last):'—'}</b></span>`;
+ if(P.bins[0]?.closed||(!P.bins.length&&planWeek(mon).cl[cur.day])){const nm=planWeek(mon).cl[cur.day];$('#sum').innerHTML='';$('#wr').innerHTML=`<div class="warn"><b>Κλειστά: ${esc(nm)}.</b> Δεν υπάρχει πρόγραμμα σήμερα. Οι πολυκατοικίες της μεταφέρθηκαν σε άλλες ημέρες της εβδομάδας.</div>`;$('#out').innerHTML='';return}
+ $('#wr').innerHTML=P.unas.length?`<div class="warn"><b>${P.unas.length} πολυκατοικίες χωρίς υπάλληλο.</b> Δεν χωράνε στα όρια (μέγιστες ανά ημέρα ή διάρκεια βάρδιας). Αναθέστε τις χειροκίνητα παρακάτω, αυξήστε τα όρια στις Ρυθμίσεις ή μοιράστε τις σε άλλες ημέρες.</div>`:'';
+ const opts=sel=>`<option value="">Μετακίνηση σε…</option>`+S.employees.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' disabled':''}>${esc(e.name)}</option>`).join('');
+ const li=(v,eid)=>`<li><span class="t">${hm(v.s)}</span><span><span class="n">${esc(v.b.name)}</span><br><span class="m">${esc(v.b.area)} · ${v.b.min}′ · έως ${hm(v.e)}</span>${v.b.moved?' <span class="mv">μετακινήθηκε</span>':''}</span><select data-mv="${esc(v.b.id)}" aria-label="Μετακίνηση">${opts(eid)}${v.b.moved?'<option value="__">↺ Αυτόματη ανάθεση</option>':''}</select></li>`;
+ const abBtn=b=>b.closed||b.rest||b.leave?'':`<button class="ab" data-ab="${esc(b.e.id)}">${b.off?'Επιστρέφει':'Απουσία'}</button>`;
+ let h=[...P.bins].sort((a,b)=>a.off-b.off).map(b=>b.off?`<div class="card off"><div class="ch"><b>${esc(b.e.name)}</b>${abBtn(b)}</div><div class="empty">${b.rest?'Ρεπό ('+DAYS[cur.day]+' δεν εργάζεται)':b.leave?esc(offL(b))+' έως '+dd(pd(b.leave.to))+(b.leave.note?' · '+esc(b.leave.note):''):'Απουσιάζει σήμερα · οι πολυκατοικίες μοιράστηκαν στους άλλους'}</div></div>`:`<div class="card"><div class="ch"><span class="nm"><b>${esc(b.e.name)}</b><br><span>${b.list.length} πολυκ. · ${hrs(b.work)}${b.end?' · τέλος '+hm(b.end):''}</span></span>${abBtn(b)}</div>${b.visits.length?`<ol>${b.visits.map(v=>li(v,b.e.id)).join('')}</ol>`:'<div class="empty">Ελεύθερος σήμερα</div>'}</div>`).join('');
+ if(P.unas.length)h=`<div class="card un"><div class="ch"><b>Χωρίς υπάλληλο</b><span>${P.unas.length}</span></div><ol>${P.unas.map(b=>`<li><span class="t">—</span><span><span class="n">${esc(b.name)}</span><br><span class="m">${esc(b.area)} · ${b.min}′</span></span><select data-mv="${esc(b.id)}" aria-label="Ανάθεση">${opts('')}</select></li>`).join('')}</ol></div>`+h;
+ $('#out').innerHTML=`<div class="grid">${h}</div>`;
+}
+function rWeek(){
+ const Ps=DAYS.map((_,d)=>planDay(mon,d));
+ const un=Ps.reduce((s,p)=>s+p.unas.length,0);
+ $('#sum').innerHTML=DAYS.map((n,d)=>`<span>${DS[d]} <b>${Ps[d].bins.reduce((s,b)=>s+b.list.length,0)+Ps[d].unas.length}</b></span>`).join('');
+ $('#wr').innerHTML=un?`<div class="warn"><b>${un} επισκέψεις χωρίς υπάλληλο</b> μέσα στην εβδομάδα. Ανοίξτε την ημέρα για να τις αναθέσετε.</div>`:'';
+ $('#out').innerHTML=`<div class="scroll" style="padding-bottom:40px"><table class="wt"><tr><th>Υπάλληλος</th>${DAYS.map((n,d)=>`<th>${n} ${dd(addD(mon,d))}</th>`).join('')}</tr>${S.employees.map((e,i)=>`<tr><th>${esc(e.name)}</th>${Ps.map(p=>{const b=p.bins[i];return`<td>${b.off?`<span class="m">${offL(b)}</span>`:b.list.length?`<b>${b.list.length} · ${hm(b.visits[0].s)}–${hm(b.end)}</b><br>${b.visits.map(v=>esc(v.b.name)).join('<br>')}`:'<span class="m">—</span>'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+}
+
+/* ---------- πολυκατοικίες ---------- */
+function rBld(){
+ const q=$('#q').value.trim().toLowerCase();
+ const W=planWeek(mon),cnt=W.lists;
+ const cap=d=>S.employees.filter(e=>works(e,d,W.w)).reduce((s,e)=>s+(+e.maxPer||+S.settings.maxPer||5),0);
+ const vis=S.buildings.reduce((s,b)=>s+(+b.freq||b.days.length),0);
+ $('#load').innerHTML=`<span><b>${S.buildings.length}</b> πολυκατοικίες · <b>${vis}</b> επισκέψεις/εβδομάδα</span>`+cnt.map((c,d)=>`<span>${DS[d]} <b style="${c.length>cap(d)?'color:var(--bad)':''}">${c.length}</b>/${cap(d)} · ${hrs(c.reduce((s,b)=>s+(+b.min),0))}</span>`).join('')+`<span class="m">(εβδομάδα ${dd(mon)}: επισκέψεις / χωρητικότητα)</span>`;
+ const eo=sel=>`<option value="">Αυτόματα</option>`+S.employees.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('');
+ const rows=S.buildings.filter(b=>!q||(b.name+' '+b.area).toLowerCase().includes(q));
+ $('#bt').innerHTML=`<tr><th>Πολυκατοικία / Διεύθυνση</th><th>Περιοχή</th><th>Λεπτά</th><th>Ημέρες</th><th>Σταθερός</th><th></th></tr>`+rows.map(b=>`<tr data-id="${esc(b.id)}"><td><input data-f="name" value="${esc(b.name)}" style="width:100%;min-width:190px"></td><td><input data-f="area" value="${esc(b.area)}" list="areas" style="width:120px"></td><td><input data-f="min" type="number" min="5" step="5" value="${esc(b.min)}" style="width:76px"></td><td style="white-space:nowrap"><select data-f="freq">${[0,1,2,3,4,5].map(f=>`<option value="${f}"${(+b.freq||0)===f?' selected':''}>${f?f+'× / εβδομάδα (αυτόματα)':'Συγκεκριμένες ημέρες'}</option>`).join('')}</select>${+b.freq?'':'<br>'+DS.map((n,d)=>`<label style="margin-right:6px"><input type="checkbox" data-day="${d}"${b.days.includes(d)?' checked':''}> ${n}</label>`).join('')}</td><td><select data-f="emp">${eo(b.emp)}</select></td><td><button data-del="${esc(b.id)}" aria-label="Διαγραφή">✕</button></td></tr>`).join('')+(rows.length?'':`<tr><td colspan="6" class="m">Καμία πολυκατοικία${q?' για «'+esc(q)+'»':''}.</td></tr>`)+`<datalist id="areas">${[...new Set(S.buildings.map(b=>b.area).filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>`;
+}
+function rEmp(){
+ $('#et').innerHTML=`<tr><th>Όνομα</th><th>Εργάσιμες ημέρες</th><th>Μέγ. ανά ημέρα</th><th>Σταθερές πολυκατοικίες</th><th></th></tr>`+S.employees.map(e=>`<tr data-id="${esc(e.id)}"><td><input data-f="name" value="${esc(e.name)}" style="width:100%;min-width:180px"></td><td style="white-space:nowrap">${DS.map((n,d)=>`<label style="margin-right:6px"><input type="checkbox" data-day="${d}"${(e.days||ALL).includes(d)?' checked':''}> ${n}</label>`).join('')}</td><td><input data-f="maxPer" type="number" min="1" value="${esc(e.maxPer)}" placeholder="${esc(S.settings.maxPer)}" style="width:90px"></td><td class="num">${S.buildings.filter(b=>b.emp===e.id).length}</td><td><button data-delE="${esc(e.id)}" aria-label="Διαγραφή">✕</button></td></tr>`).join('');
+}
+function rSet(){$('#dCity').textContent=cityName()?'('+cityName()+')':'';$('#brL').innerHTML=branches.map(b=>`<div class="tb" style="margin:0"><input data-br="${esc(b.id)}" value="${esc(b.name)}" style="flex:1 1 180px" aria-label="Όνομα πόλης">${b.id===branch?'<span class="chip">ανοιχτή τώρα</span>':''}</div>`).join('');const s=S.settings;$('#sStart').value=s.start;$('#sTravel').value=s.travel;$('#sMax').value=s.maxPer;$('#sMin').value=s.maxMin;$('#sRot').value=s.rotate}
+/* ---------- άδειες ---------- */
+const wdays=(l,e,y)=>{let n=0;for(let d=pd(l.from);ymd(d)<=l.to;d=addD(d,1)){const k=(d.getDay()+6)%7;if(k<5&&(e?.days||ALL).includes(k)&&(!y||d.getFullYear()===y)&&!closedOn(ymd(d)))n++}return n};
+let hy=today.getFullYear();
+function rHol(){
+ $('#hyr').textContent=hy;const T=ymd(today);
+ const H=holidays(hy).map(h=>({...h,auto:1})),C=(S.closed||[]).filter(c=>c.from.startsWith(hy)||c.to.startsWith(hy)).map(c=>({date:c.from,to:c.to,name:c.name,id:c.id}));
+ const wd=x=>{const k=(pd(x).getDay()+6)%7;return k<5?DAYS[k]:k===5?'Σάββατο':'Κυριακή'};
+ $('#ht').innerHTML=`<tr><th>Ημερομηνία</th><th>Ημέρα</th><th>Αργία / λόγος</th><th>Κλειστά</th></tr>`+[...H,...C].sort((a,b)=>a.date.localeCompare(b.date)).map(h=>{const we=(pd(h.date).getDay()+6)%7>4&&!h.to;
+  return`<tr${h.date<T&&(h.to||h.date)<T?' style="opacity:.55"':''}><td style="white-space:nowrap">${dd(pd(h.date))}${h.to&&h.to!==h.date?' – '+dd(pd(h.to)):''}</td><td>${h.to&&h.to!==h.date?'':wd(h.date)}</td><td>${esc(h.name)}${h.auto?'':' <span class="chip f">δική σας</span>'}</td><td>${h.auto?(we?'<span class="m">Σαββατοκύριακο</span>':`<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-ho="${h.date}"${(S.holOff||{})[h.date]?'':' checked'}> Κλειστά</label>`):`<button data-dc="${esc(h.id)}" aria-label="Διαγραφή">✕</button>`}</td></tr>`}).join('');
+ if(!$('#cF').value){$('#cF').value=ymd(today);$('#cT').value=ymd(today)}
+}
+function rLv(){rHol();
+ const T=ymd(today),en=Object.fromEntries(S.employees.map(e=>[e.id,e]));
+ const keep=$('#lE').value;
+ $('#lE').innerHTML=S.employees.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');if(keep)$('#lE').value=keep;
+ if(!$('#lF').value){$('#lF').value=T;$('#lT').value=T}
+ const L=[...(S.leaves||[])].filter(l=>en[l.emp]).sort((a,b)=>(b.to>=T)-(a.to>=T)||(a.to>=T?a.from.localeCompare(b.from):b.from.localeCompare(a.from)));
+ $('#lt').innerHTML=`<tr><th>Υπάλληλος</th><th>Από</th><th>Έως</th><th>Εργάσιμες</th><th>Τύπος</th><th>Σημείωση</th><th></th></tr>`+(L.length?L.map(l=>{const st=l.from<=T&&T<=l.to?'<span class="chip">τώρα</span>':l.from>T?'<span class="chip f">προσεχώς</span>':'';
+  return`<tr><td><b>${esc(en[l.emp].name)}</b>${st}</td><td>${dd(pd(l.from))}/${pd(l.from).getFullYear()}</td><td>έως ${dd(pd(l.to))}/${pd(l.to).getFullYear()}</td><td class="num">${wdays(l,en[l.emp])} ημ.</td><td>${esc(LT[l.type]||'Άδεια')}</td><td>${esc(l.note)}</td><td><button data-dl="${esc(l.id)}" aria-label="Διαγραφή">✕</button></td></tr>`}).join(''):`<tr><td colspan="7" class="m">Δεν υπάρχουν άδειες. Καταχωρίστε την πρώτη από τη φόρμα.</td></tr>`);
+ const y=today.getFullYear();$('#lyr').textContent=y;
+ $('#ly').innerHTML=`<tr><th>Υπάλληλος</th><th class="num">Άδεια</th><th class="num">Ασθένεια</th><th class="num">Άλλο</th><th class="num">Σύνολο</th></tr>`+S.employees.map(e=>{const c={adeia:0,asth:0,allo:0};for(const l of S.leaves||[])if(l.emp===e.id)c[l.type in c?l.type:'adeia']+=wdays(l,e,y);
+  return`<tr><td>${esc(e.name)}</td><td class="num">${c.adeia}</td><td class="num">${c.asth}</td><td class="num">${c.allo}</td><td class="num"><b>${c.adeia+c.asth+c.allo}</b></td></tr>`}).join('');
+}
+/* ---------- στατιστικά ---------- */
+let bq='',lastT=null;
+function rStat(){
+ const T=lastT=statData(),{E,A,D,V,M,U,avg,nW,label}=T;
+ $('#swk').textContent=label;
+ const wk=S.buildings.reduce((s,b)=>s+(+b.freq||b.days.length),0);
+ $('#kp').innerHTML=[[S.buildings.length,'πολυκατοικίες'],[S.employees.length,'υπάλληλοι'],[V,'επισκέψεις'+(T.per==='m'?' τον μήνα':nW>1?' σε '+nW+' εβδομάδες':' την εβδομάδα')],[hrs(M),'ώρες καθαρισμού'],[hrs(Math.round(avg)),'μέσος χρόνος ανά υπάλληλο / ημέρα'],[U,'επισκέψεις χωρίς υπάλληλο']].map(([a,b],i)=>`<div><b style="${i===5&&a?'color:var(--bad)':''}">${a}</b><span>${b}</span></div>`).join('');
+ const bar=(lab,val,max,txt,cls='')=>`<div class="br"><span title="${esc(lab)}">${esc(lab)}</span><div class="tr"><i class="${cls}" style="width:${max?Math.min(100,val/max*100):0}%"></i></div><em>${txt}</em></div>`;
+ const dMax=Math.max(1,...D.map(x=>Math.max(x.v,x.cap)));
+ const Es=Object.values(E).sort((a,b)=>b.min-a.min),eMax=Math.max(1,...Es.map(x=>x.min));
+ const As=Object.entries(A).sort((a,b)=>b[1].min-a[1].min),aMax=Math.max(1,...As.map(([,x])=>x.min));
+ const fq={};for(const b of S.buildings){const k=+b.freq?b.freq+'× / εβδομάδα':'Συγκεκρ. ημέρες '+b.days.length+'×';fq[k]=(fq[k]||0)+1}
+ const du={};for(const b of S.buildings){const k=+b.min<=20?'έως 20′':+b.min<=30?'21–30′':+b.min<=45?'31–45′':'πάνω από 45′';du[k]=(du[k]||0)+1}
+ const durK=['έως 20′','21–30′','31–45′','πάνω από 45′'].filter(k=>du[k]);
+ $('#pn').innerHTML=
+ `<div style="grid-column:1/-1"><h2>Ώρες εργασίας ανά υπάλληλο</h2><p class="m">Ώρες εργασίας = από την έναρξη της πρώτης πολυκατοικίας έως το τέλος της τελευταίας, μαζί με τις μετακινήσεις. Υπολογίζονται από το πρόγραμμα (με απουσίες, άδειες και μετακινήσεις), όχι από χτύπημα κάρτας.</p><div class="scroll">${hoursTable(T)}</div></div>`+
+ `<div style="grid-column:1/-1"><h2>Ώρες ανά πολυκατοικία</h2><p class="m">Πόσες φορές καθαρίστηκε κάθε πολυκατοικία στην περίοδο, πόσες ώρες συνολικά και ποιοι υπάλληλοι πήγαν.</p><input id="bq" type="search" placeholder="Αναζήτηση πολυκατοικίας ή περιοχής" style="width:100%;max-width:360px;margin-bottom:10px" value="${esc(bq)}"><div class="scroll" id="bqt">${bldTable(T,bq)}</div></div>`+
+ `<div><h2>Φόρτος ανά ημέρα</h2><p class="m">Επισκέψεις ${nW>1?'(σύνολο '+nW+' εβδομάδων)':''} σε σχέση με τη μέγιστη χωρητικότητα των διαθέσιμων υπαλλήλων</p>${D.map((x,d)=>bar(DAYS[d],x.v,x.cap||1,x.v+' / '+x.cap,x.v>x.cap?'lo':'')).join('')}<p class="m" style="margin-top:10px">Συνολικά ${wk} επισκέψεις την εβδομάδα σύμφωνα με τις πολυκατοικίες.</p></div>`+
+ `<div><h2>Ώρες ανά υπάλληλο</h2><p class="m">Κίτρινο: πάνω από 20% κάτω από τον μέσο όρο · δίπλα επισκέψεις και ημέρες άδειας/απουσίας</p>${Es.map(x=>{const per=x.wd?x.min/x.wd:0;return bar(x.e.name,x.min,eMax,hrs(x.min)+' · '+x.v+' επ.'+(x.off?' · '+x.off+' απ.':''),x.wd&&per<avg*.8?'lo':'')}).join('')||'<p class="m">Δεν υπάρχουν υπάλληλοι.</p>'}</div>`+
+ `<div><h2>Περιοχές</h2><p class="m">Ώρες καθαρισμού και επισκέψεις ανά περιοχή</p>${As.map(([a,x])=>bar(a,x.min,aMax,hrs(x.min)+' · '+x.v+' επ. · '+x.n.size+' πολ.')).join('')||'<p class="m">Καμία επίσκεψη.</p>'}</div>`+
+ `<div><h2>Πολυκατοικίες</h2><p class="m">Συχνότητα καθαρισμού</p>${Object.entries(fq).sort().map(([k,v])=>bar(k,v,S.buildings.length,v)).join('')}<p class="m" style="margin:14px 0 0">Διάρκεια καθαρισμού</p>${durK.map(k=>bar(k,du[k],S.buildings.length,du[k])).join('')}</div>`;
+}
+function statData(){
+ const per=$('#sper').value,list=[];let label;
+ if(per==='m'){const f=new Date(mon.getFullYear(),mon.getMonth(),1);for(let x=f;x.getMonth()===f.getMonth();x=addD(x,1)){const k=(x.getDay()+6)%7;if(k<5)list.push([addD(x,-k),k])}
+  label=f.toLocaleDateString(LANG==='en'?'en-GB':'el-GR',{month:'long',year:'numeric'})}
+ else{const n=+per||1;for(let k=0;k<n;k++)for(let d=0;d<5;d++)list.push([addD(mon,7*k),d]);const last=addD(mon,7*(n-1)+4);label=dd(mon)+' – '+dd(last)+'/'+last.getFullYear()}
+ const E={},A={},Bd={},D=DAYS.map(()=>({v:0,cap:0,min:0}));
+ for(const e of S.employees)E[e.id]={e,v:0,min:0,shift:0,wd:0,off:0,lv:0};
+ for(const b of S.buildings)Bd[b.id]={b,v:0,min:0,emps:{}};
+ let V=0,M=0,U=0,empDays=0;
+ for(const [m,d] of list){const P=planDay(m,d);U+=P.unas.length;
+  for(const b of P.bins){const x=E[b.e.id];
+   if(b.closed)continue;
+   if(b.off){if(!b.rest){x.off++;if(b.leave)x.lv++}continue}
+   if(!b.list.length)continue;
+   x.wd++;empDays++;x.v+=b.list.length;x.min+=b.work;x.shift+=b.end-b.visits[0].s;V+=b.list.length;M+=b.work;D[d].v+=b.list.length;D[d].min+=b.work;D[d].cap+=b.cap;
+   for(const v of b.visits){const q=Bd[v.b.id];if(q){q.v++;q.min+=+v.b.min;q.emps[b.e.name]=(q.emps[b.e.name]||0)+1}const a=v.b.area||'—';(A[a]??={v:0,min:0,n:new Set()});A[a].v++;A[a].min+=+v.b.min;A[a].n.add(v.b.id)}}
+  for(const b of P.unas)D[d].v++;}
+ return{E,A,Bd,D,V,M,U,avg:empDays?M/empDays:0,nW:Math.round(list.length/5)||1,label,per};
+}
+function hoursTable(T,print){
+ const Es=Object.values(T.E);let tm=0,ts=0,tv=0,td=0;
+ const rows=Es.map(x=>{tm+=x.min;ts+=x.shift;tv+=x.v;td+=x.wd;return`<tr><td>${esc(x.e.name)}</td><td class="num">${x.wd}</td><td class="num">${x.v}</td><td class="num">${hrs(x.min)}</td><td class="num"><b>${hrs(x.shift)}</b></td><td class="num">${x.wd?hrs(Math.round(x.shift/x.wd)):'—'}</td><td class="num">${x.off||'—'}</td></tr>`}).join('');
+ return`<table${print?'':' class="ht"'}><tr><th>Υπάλληλος</th><th class="num">Ημέρες</th><th class="num">Επισκέψεις</th><th class="num">Ώρες καθαρισμού</th><th class="num">Ώρες εργασίας</th><th class="num">Μ.Ο. / ημέρα</th><th class="num">Άδεια / απουσία</th></tr>${rows}<tr><th>Σύνολο</th><th class="num">${td}</th><th class="num">${tv}</th><th class="num">${hrs(tm)}</th><th class="num">${hrs(ts)}</th><th class="num">${td?hrs(Math.round(ts/td)):'—'}</th><th></th></tr></table>`;
+}
+function bldTable(T,q){
+ q=norm(q||'');const L=Object.values(T.Bd).filter(x=>!q||norm(x.b.name+' '+x.b.area).includes(q)).sort((a,b)=>(a.b.area||'').localeCompare(b.b.area||'','el')||a.b.name.localeCompare(b.b.name,'el'));
+ let tv=0,tm=0;const rows=L.map(x=>{tv+=x.v;tm+=x.min;return`<tr><td>${esc(x.b.name)}</td><td>${esc(x.b.area)}</td><td class="num">${x.b.min}′</td><td class="num">${x.v}</td><td class="num"><b>${hrs(x.min)}</b></td><td>${Object.entries(x.emps).sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+(c>1?' ('+c+')':'')).join(', ')||'<span class="m">—</span>'}</td></tr>`}).join('');
+ return`<table class="ht"><tr><th>Πολυκατοικία</th><th>Περιοχή</th><th class="num">Διάρκεια</th><th class="num">Επισκέψεις</th><th class="num">Ώρες</th><th>Υπάλληλοι (φορές)</th></tr>${rows||'<tr><td colspan="6" class="m">Καμία πολυκατοικία.</td></tr>'}<tr><th colspan="3">Σύνολο ${L.length} πολυκατοικίες</th><th class="num">${tv}</th><th class="num">${hrs(tm)}</th><th></th></tr></table>`;
+}
+function prHours(){const T=statData();return`<h2>Ώρες εργασίας υπαλλήλων · ${esc(T.label)}</h2><p><small>Ώρες εργασίας = από την πρώτη έως την τελευταία πολυκατοικία της ημέρας, μαζί με τις μετακινήσεις. Υπολογίζονται από το πρόγραμμα, όχι από χτύπημα κάρτας.</small></p>${hoursTable(T,1)}<h2 style="margin-top:24px">Ώρες ανά πολυκατοικία · ${esc(T.label)}</h2>${bldTable(T).replace(' class="ht"','')}`}
+let tab='prog';
+function render(){if(!S||!editor())return;({prog:rProg,stat:rStat,bld:rBld,emp:rEmp,lv:rLv,set:rSet,usr:rUsr})[tab]()}
+
+/* ---------- εκτύπωση ---------- */
+const PCSS=`body{font:12pt/1.4 Commissioner,Arial,sans-serif;color:#000;margin:0}h2{font-size:16pt;margin:0 0 6px}h3{font-size:13pt;margin:14px 0 4px}table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #888;padding:4px 6px;text-align:left;vertical-align:top}th{background:#e8eef3}.blk{break-inside:avoid;margin-bottom:10px}.pg{break-after:page}.r{text-align:right;white-space:nowrap}small{color:#444}@page{margin:12mm}`;
+function prDay(d){
+ const P=planDay(mon,d);
+ return`<h2>Πρόγραμμα ${DAYS[d]} ${dd(addD(mon,d))}/${addD(mon,d).getFullYear()}</h2>`+P.bins.filter(b=>b.list.length).map(b=>`<div class="blk"><h3>${esc(b.e.name)} <small>· ${b.list.length} πολυκατοικίες · ${hm(b.visits[0].s)}–${hm(b.end)}</small></h3><table><tr><th style="width:12%">Ώρα</th><th>Πολυκατοικία</th><th style="width:16%">Περιοχή</th><th style="width:9%">Λεπτά</th><th style="width:16%">Υπογραφή</th></tr>${b.visits.map(v=>`<tr><td>${hm(v.s)}–${hm(v.e)}</td><td>${esc(v.b.name)}</td><td>${esc(v.b.area)}</td><td class="r">${v.b.min}</td><td></td></tr>`).join('')}</table></div>`).join('')+(P.unas.length?`<h3>Χωρίς υπάλληλο</h3><p>${P.unas.map(b=>esc(b.name)).join(', ')}</p>`:'');
+}
+function prWeek(){
+ const Ps=DAYS.map((_,d)=>planDay(mon,d));
+ return`<style>@page{size:A4 landscape}td{font-size:9pt}</style><h2>Εβδομαδιαίο πρόγραμμα ${dd(mon)} – ${dd(addD(mon,4))}/${addD(mon,4).getFullYear()}</h2><table><tr><th>Υπάλληλος</th>${DAYS.map((n,d)=>`<th>${n} ${dd(addD(mon,d))}</th>`).join('')}</tr>${S.employees.map((e,i)=>`<tr><th>${esc(e.name)}</th>${Ps.map(p=>{const b=p.bins[i];return`<td>${b.visits.map(v=>hm(v.s)+' '+esc(v.b.name)).join('<br>')||(b.off?offL(b):'—')}</td>`}).join('')}</tr>`).join('')}</table>`;
+}
+function prSheets(){
+ const Ps=DAYS.map((_,d)=>planDay(mon,d));
+ return S.employees.map((e,i)=>`<div class="pg"><h2>${esc(e.name)} · εβδομάδα ${dd(mon)} – ${dd(addD(mon,4))}</h2>${Ps.map((p,d)=>{const b=p.bins[i];return`<div class="blk"><h3>${DAYS[d]} ${dd(addD(mon,d))}</h3>${b.visits.length?`<table><tr><th style="width:18%">Ώρα</th><th>Πολυκατοικία</th><th style="width:18%">Περιοχή</th><th style="width:18%">Υπογραφή</th></tr>${b.visits.map(v=>`<tr><td>${hm(v.s)}–${hm(v.e)}</td><td>${esc(v.b.name)}</td><td>${esc(v.b.area)}</td><td></td></tr>`).join('')}</table>`:'<p>'+(b.off?offL(b):'Ελεύθερος')+'</p>'}</div>`}).join('')}</div>`).join('');
+}
+async function doPrint(kind){
+ const body=kind==='hours'?prHours():kind==='day'?prDay(cur.view==='week'?0:cur.day):kind==='week'?prWeek():prSheets();
+ const name=(kind==='hours'?'ores-ypallilon':kind==='day'?'programma-'+DAYS[cur.view==='week'?0:cur.day]:kind==='week'?'programma-evdomadas':'fylla-ypallilon')+'-'+dd(mon).replace('/','-')+'.html';
+ const doc=`<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><title>${name}</title><link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;700&display=swap" rel="stylesheet"><style>${PCSS}</style></head><body>${body}</body></html>`;
+ $('#pa').innerHTML=`<style>#pa{${''}}#pa *{color:#000}</style><div style="font:12pt Arial">${body}</div>`;
+ printHTML(doc);
+}
+function printHTML(html){
+ html=html.replace('<body>','<body><div style="font:700 11pt Arial;color:'+(BRAND.colors.primary||'#1d3557')+';border-bottom:2px solid '+(BRAND.colors.accent||'#e76f51')+';padding-bottom:4px;margin-bottom:10px">'+esc(BRAND.name)+(cityName()?' · '+esc(cityName()):'')+'</div>');
+ if(LANG==='en'){const d=new DOMParser().parseFromString(html,'text/html');trTree(d.body);trTree(d.head);html='<!DOCTYPE html>'+d.documentElement.outerHTML}
+ const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.append(f);
+ const d=f.contentDocument;d.open();d.write(html);d.close();
+ setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.print()}setTimeout(()=>f.remove(),60000)},700);
+}
+
+/* ---------- συμβάντα ---------- */
+function dialog(t,btns){$('#dlgT').textContent=t;const box=$('#dlgB');box.innerHTML='';
+ for(const b of [...btns,{t:btns.length?'Άκυρο':'Εντάξει'}]){const el=document.createElement('button');el.textContent=b.t;if(b.p)el.className='p';el.onclick=()=>{$('#dlg').hidden=true;b.fn&&b.fn()};box.append(el)}
+ $('#dlg').hidden=false;box.firstChild.focus()}
+function ask(t,fn){dialog(t,[{t:'Ναι',p:1,fn}])}
+
+/* ---------- Excel ---------- */
+let XL=null;
+function loadXL(){return XL||(XL=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{XL=null;no(new Error('load'))};document.head.append(s)}))}
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const DTOK=[['δε',0],['δευ',0],['mon',0],['τρ',1],['tue',1],['τε',2],['τετ',2],['wed',2],['πε',3],['πεμ',3],['thu',3],['πα',4],['παρ',4],['fri',4]];
+function parseDays(v){
+ const s=norm(v);if(!s)return null;
+ if(/ολες|καθημεριν|all/.test(s))return[...ALL];
+ if(/^[1-5]+$/.test(s.replace(/[\s,.;\/-]/g,'')) && !/-/.test(s))return[...new Set([...s.replace(/\D/g,'')].map(c=>+c-1))].sort();
+ const tok=t=>{t=t.trim();if(/^[1-5]$/.test(t))return +t-1;for(const [k,d] of DTOK)if(t.startsWith(k))return d;return null};
+ const out=new Set();
+ for(const part of s.split(/[,;\/+&\s]+|\s+και\s+/)){if(!part)continue;const r=part.split(/[-–]/);
+  if(r.length===2){const a=tok(r[0]),b=tok(r[1]);if(a!=null&&b!=null)for(let i=a;i<=b;i++)out.add(i)}else{const d=tok(part);if(d!=null)out.add(d)}}
+ return out.size?[...out].sort():null;
+}
+const COLS={b:{name:['πολυκατ','διευθ','κτιρ','ονομα','οδος','building','address','name'],area:['περιοχ','γειτον','ζωνη','area','zone','district'],min:['λεπτ','διαρκ','χρον','minute','duration'],freq:['φορ','συχν','εβδομ','times','freq','week'],days:['ημερ','days'],emp:['υπαλλ','σταθερ','εργαζ','employee','fixed','staff']},
+ e:{name:['ονομ','υπαλλ','εργαζ','name','employee'],days:['ημερ','εργασιμ','working','days'],maxPer:['μεγ','max','ανα']}};
+function rowsOf(ws,kind){
+ const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false}).filter(r=>r.some(c=>String(c).trim()));
+ if(!aoa.length)return[];
+ const C=COLS[kind],hd=aoa[0].map(norm),map={};
+ for(const k in C){const i=hd.findIndex((h,j)=>h&&C[k].some(w=>h.includes(w))&&!Object.values(map).includes(j));if(i>=0)map[k]=i}
+ const hasHead=Object.keys(map).length>=2;
+ const order=kind==='b'?['name','area','min','freq','days','emp']:['name','days','maxPer'];
+ const m=hasHead?map:Object.fromEntries(order.map((k,i)=>[k,i]));
+ return (hasHead?aoa.slice(1):aoa).map(r=>Object.fromEntries(Object.entries(m).map(([k,i])=>[k,String(r[i]??'').trim()]))).filter(o=>o.name);
+}
+function readWB(wb,focus){
+ let bS=null,eS=null;
+ for(const n of wb.SheetNames){const k=norm(n);if(!bS&&/πολυκ|κτιρ|build/.test(k))bS=n;else if(!eS&&/υπαλλ|εργαζ|προσωπ|staff|employ/.test(k))eS=n}
+ if(!bS&&!eS){if(focus==='e')eS=wb.SheetNames[0];else bS=wb.SheetNames[0]}
+ return{B:bS?rowsOf(wb.Sheets[bS],'b'):[],E:eS?rowsOf(wb.Sheets[eS],'e'):[]};
+}
+function applyImport(B,E,replace){
+ if(E.length){const ne=E.map(r=>{const old=S.employees.find(e=>norm(e.name)===norm(r.name));const d=parseDays(r.days);return{id:old?.id||uid(),name:r.name,maxPer:+r.maxPer>0?String(+r.maxPer):'',days:d||[...ALL]}});
+  if(replace)S.employees=ne;else for(const e of ne){const i=S.employees.findIndex(x=>x.id===e.id);if(i>=0)S.employees[i]=e;else S.employees.push(e)}
+  const ids=new Set(S.employees.map(e=>e.id));S.buildings.forEach(b=>{if(b.emp&&!ids.has(b.emp))b.emp=''})}
+ if(B.length){const byName=Object.fromEntries(S.employees.map(e=>[norm(e.name),e.id]));
+  const nb=B.map(r=>{const f=parseInt(r.freq),d=parseDays(r.days);const freq=f>=1&&f<=5?f:d?0:1;return{id:uid(),name:r.name,area:r.area||'',min:Math.max(5,parseInt(r.min)||30),freq,days:freq?[]:d,emp:byName[norm(r.emp)]||''}});
+  if(replace)S.buildings=nb;else{for(const b of nb){const i=S.buildings.findIndex(x=>norm(x.name)===norm(b.name));if(i>=0){b.id=S.buildings[i].id;S.buildings[i]=b}else S.buildings.push(b)}}}
+ changed();
+}
+async function upload(file,focus){
+ let X;try{X=await loadXL()}catch(e){dialog('Δεν φόρτωσε το εργαλείο για Excel. Ελέγξτε τη σύνδεση στο ίντερνετ και δοκιμάστε ξανά.',[]);return}
+ let r;try{r=readWB(X.read(await file.arrayBuffer()),focus)}catch(e){dialog('Το αρχείο «'+file.name+'» δεν διαβάστηκε. Αποθηκεύστε το ως .xlsx και δοκιμάστε ξανά.',[]);return}
+ const{B,E}=r;
+ if(!B.length&&!E.length){dialog('Δεν βρέθηκαν γραμμές στο αρχείο. Η πρώτη γραμμή πρέπει να έχει επικεφαλίδες, π.χ. Πολυκατοικία, Περιοχή, Λεπτά, Φορές/εβδομάδα, Ημέρες.',[]);return}
+ const ex=(B[0]?'\nπ.χ. '+B[0].name+(B[0].area?' · '+B[0].area:'')+(B[0].min?' · '+B[0].min+'′':''):'');
+ dialog(`Βρέθηκαν στο «${file.name}»:\n${B.length?'• '+B.length+' πολυκατοικίες\n':''}${E.length?'• '+E.length+' υπάλληλοι\n':''}${ex}\n\n«Προσθήκη» κρατά ό,τι υπάρχει και ενημερώνει όσα έχουν το ίδιο όνομα. «Αντικατάσταση» σβήνει τα παλιά${B.length&&E.length?' (πολυκατοικίες και υπαλλήλους)':B.length?' (πολυκατοικίες)':' (υπαλλήλους)'}.`,
+  [{t:'Προσθήκη',p:1,fn:()=>applyImport(B,E,false)},{t:'Αντικατάσταση',fn:()=>applyImport(B,E,true)}]);
+}
+async function exportXL(){
+ let X;try{X=await loadXL()}catch(e){dialog('Δεν φόρτωσε το εργαλείο για Excel. Ελέγξτε τη σύνδεση στο ίντερνετ.',[]);return}
+ const en=Object.fromEntries(S.employees.map(e=>[e.id,e.name]));
+ const dn=a=>a.map(d=>DS[d]).join(',');
+ const wb=X.utils.book_new();
+ const EN_=LANG==='en';
+ const wsB=X.utils.aoa_to_sheet([EN_?['Building','Area','Minutes','Times/week','Days','Fixed employee']:['Πολυκατοικία','Περιοχή','Λεπτά','Φορές/εβδομάδα','Ημέρες','Σταθερός υπάλληλος'],...S.buildings.map(b=>[b.name,b.area,+b.min,+b.freq||'',+b.freq?'':dn(b.days),en[b.emp]||''])]);
+ wsB['!cols']=[{wch:30},{wch:14},{wch:8},{wch:16},{wch:18},{wch:20}];
+ const wsE=X.utils.aoa_to_sheet([EN_?['Name','Working days','Max per day']:['Όνομα','Εργάσιμες ημέρες','Μέγ. ανά ημέρα'],...S.employees.map(e=>[e.name,dn(e.days||ALL),e.maxPer?+e.maxPer:''])]);
+ wsE['!cols']=[{wch:24},{wch:20},{wch:15}];
+ const wsH=X.utils.aoa_to_sheet(EN_?[['Instructions'],['Buildings: Times/week 1–5 = the schedule picks the days by itself.'],['For specific days leave "Times/week" empty and write Days, e.g. Mon,Wed,Fri or Mon-Fri or 135.'],['Fixed employee: write the name exactly as in the Employees sheet (or leave empty).'],['Employees: empty Working days = all. Empty Max per day = general setting.']]:[['Οδηγίες'],['Πολυκατοικίες: Φορές/εβδομάδα 1–5 = το πρόγραμμα διαλέγει μόνο του τις ημέρες.'],['Αν θέλετε συγκεκριμένες ημέρες, αφήστε κενό το «Φορές» και γράψτε Ημέρες, π.χ. Δε,Τε,Πα ή Δε-Πα ή 135.'],['Σταθερός υπάλληλος: γράψτε το όνομα ακριβώς όπως στο φύλλο Υπάλληλοι (ή αφήστε κενό).'],['Υπάλληλοι: Εργάσιμες ημέρες κενό = όλες. Μέγ. ανά ημέρα κενό = γενική ρύθμιση.']]);
+ wsH['!cols']=[{wch:100}];
+ X.utils.book_append_sheet(wb,wsB,EN_?'Buildings':'Πολυκατοικίες');X.utils.book_append_sheet(wb,wsE,EN_?'Employees':'Υπάλληλοι');X.utils.book_append_sheet(wb,wsH,EN_?'Instructions':'Οδηγίες');
+ X.writeFile(wb,'crew-schedule-'+ymd(today)+'.xlsx');status('Το Excel κατέβηκε');
+}
+const xf=document.createElement('input');xf.type='file';xf.accept='.xlsx,.xls,.ods,.csv';xf.hidden=true;document.body.append(xf);
+let xfFocus='b';
+xf.onchange=()=>{const f=xf.files[0];xf.value='';if(f)upload(f,xfFocus)};
+$$('[data-xup]').forEach(b=>b.onclick=()=>{xfFocus=tab==='emp'?'e':'b';xf.click()});
+$$('[data-xdl]').forEach(b=>b.onclick=exportXL);
+$$('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('main>section').forEach(s=>s.hidden=s.id!==tab);render()});
+$('#pw').onclick=()=>{mon=addD(mon,-7);render()};$('#nw').onclick=()=>{mon=addD(mon,7);render()};
+$('#tw').onclick=()=>{mon=addD(today,-dow);if(dow>4)mon=addD(mon,7);cur={day:dow>4?0:dow,view:'day'};render()};
+$('#days').onclick=e=>{const d=e.target.closest('button')?.dataset.d;if(d==null)return;cur=d==='w'?{...cur,view:'week'}:{day:+d,view:'day'};render()};
+$$('[data-pr]').forEach(b=>b.onclick=()=>doPrint(b.dataset.pr));
+$('#out').onchange=e=>{const s=e.target.closest('select[data-mv]');if(!s||!s.value)return;const k=wkNo(mon)+'|'+cur.day+'|'+s.dataset.mv;if(s.value==='__')delete S.overrides[k];else S.overrides[k]=s.value;changed()};
+$('#out').onclick=e=>{const id=e.target.closest('[data-ab]')?.dataset.ab;if(!id)return;S.absent??={};const k=wkNo(mon)+'|'+cur.day+'|'+id;if(S.absent[k])delete S.absent[k];else S.absent[k]=1;changed()};
+$('#q').oninput=rBld;
+$$('[data-wk]').forEach(b=>b.onclick=()=>{mon=addD(mon,7*b.dataset.wk);render()});
+$('#sper').onchange=rStat;
+$('#pn').oninput=e=>{if(e.target.id!=='bq')return;bq=e.target.value;$('#bqt').innerHTML=bldTable(lastT,bq)};
+$('#lfm').onsubmit=e=>{e.preventDefault();const f=$('#lF').value,t=$('#lT').value,emp=$('#lE').value;
+ if(!emp||!f||!t){$('#lMsg').textContent='Συμπληρώστε υπάλληλο και ημερομηνίες.';return}
+ if(t<f){$('#lMsg').textContent='Η ημερομηνία «Έως» είναι πριν από το «Από».';return}
+ const ov=(S.leaves||[]).find(l=>l.emp===emp&&l.from<=t&&f<=l.to);
+ if(ov){$('#lMsg').textContent='Ο υπάλληλος έχει ήδη άδεια '+dd(pd(ov.from))+' – '+dd(pd(ov.to))+' που συμπίπτει.';return}
+ (S.leaves??=[]).push({id:uid(),emp,from:f,to:t,type:$('#lY').value,note:$('#lN').value.trim()});
+ const e2=S.employees.find(x=>x.id===emp);$('#lMsg').textContent='Καταχωρίστηκε: '+e2.name+', '+wdays({from:f,to:t},e2)+' εργάσιμες ημέρες. Το πρόγραμμα ενημερώθηκε.';$('#lN').value='';changed()};
+$$('[data-hy]').forEach(b=>b.onclick=()=>{hy+=+b.dataset.hy;rHol()});
+$('#ht').onchange=e=>{const x=e.target.dataset.ho;if(!x)return;S.holOff??={};if(e.target.checked)delete S.holOff[x];else S.holOff[x]=1;changed()};
+$('#ht').onclick=e=>{const id=e.target.closest('[data-dc]')?.dataset.dc;if(!id)return;const c=S.closed.find(x=>x.id===id);ask('Διαγραφή των κλειστών ημερών «'+c.name+'»;',()=>{S.closed=S.closed.filter(x=>x.id!==id);changed()})};
+$('#cfm').onsubmit=e=>{e.preventDefault();const f=$('#cF').value,t=$('#cT').value,n=$('#cN').value.trim();
+ if(!f||!t||!n){$('#cMsg').textContent='Συμπληρώστε ημερομηνίες και λόγο.';return}if(t<f){$('#cMsg').textContent='Η ημερομηνία «Έως» είναι πριν από το «Από».';return}
+ (S.closed??=[]).push({id:uid(),from:f,to:t,name:n});hy=+f.slice(0,4);$('#cN').value='';$('#cMsg').textContent='Προστέθηκε: '+n+'. Το πρόγραμμα ενημερώθηκε.';changed()};
+$('#lt').onclick=e=>{const id=e.target.closest('[data-dl]')?.dataset.dl;if(!id)return;const l=S.leaves.find(x=>x.id===id);const n=S.employees.find(x=>x.id===l.emp)?.name||'';ask('Διαγραφή της άδειας του/της «'+n+'» ('+dd(pd(l.from))+' – '+dd(pd(l.to))+');',()=>{S.leaves=S.leaves.filter(x=>x.id!==id);$('#lMsg').textContent='';changed()})};
+$('#addB').onclick=()=>{S.buildings.unshift({id:uid(),name:LANG==='en'?'New building':'Νέα πολυκατοικία',area:'',min:30,freq:1,days:[],emp:''});$('#q').value='';changed();$('#bt input')?.select()};
+$('#bt').onchange=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const b=S.buildings.find(x=>x.id===tr.dataset.id);const t=e.target;
+ if(t.dataset.day!=null){const d=+t.dataset.day;b.days=t.checked?[...new Set([...b.days,d])].sort():b.days.filter(x=>x!==d)}
+ else if(t.dataset.f==='freq'){b.freq=+t.value;if(!b.freq&&!b.days.length)b.days=[0]}
+ else if(t.dataset.f)b[t.dataset.f]=t.dataset.f==='min'?Math.max(5,+t.value||30):t.value.trim();
+ save();rBld()};
+$('#bt').onclick=e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;const b=S.buildings.find(x=>x.id===id);ask('Διαγραφή της πολυκατοικίας «'+b.name+'»;',()=>{S.buildings=S.buildings.filter(x=>x.id!==id);changed()})};
+$('#impT').onclick=()=>$('#imp').hidden=!$('#imp').hidden;
+$('#impGo').onclick=()=>{const out=[];for(const l of $('#impX').value.split('\n')){const p=l.split(/[;\t]/).map(s=>s.trim());if(!p[0])continue;const q4=(p[3]||'1x').toLowerCase(),fm=q4.match(/^([1-5])\s*[xχ×]/),ds=fm?[]:[...q4].map(c=>+c-1).filter(x=>x>=0&&x<5);out.push({id:uid(),name:p[0],area:p[1]||'',min:Math.max(5,+p[2]||30),freq:fm?+fm[1]:ds.length?0:1,days:[...new Set(ds)].sort(),emp:''})}
+ if(!out.length){$('#impMsg').textContent='Δεν βρέθηκαν γραμμές.';return}
+ S.buildings=$('#impRep').checked?out:S.buildings.concat(out);$('#impX').value='';$('#impMsg').textContent='Προστέθηκαν '+out.length+'.';changed()};
+$('#addE').onclick=()=>{S.employees.push({id:uid(),name:LANG==='en'?'New employee':'Νέος υπάλληλος',maxPer:''});changed()};
+$('#et').onchange=e=>{const tr=e.target.closest('tr[data-id]');const x=S.employees.find(v=>v.id===tr.dataset.id),t=e.target;if(t.dataset.day!=null){const d=+t.dataset.day,c=x.days||ALL;x.days=t.checked?[...new Set([...c,d])].sort():c.filter(v=>v!==d)}else x[t.dataset.f]=t.value.trim();save()};
+$('#et').onclick=e=>{const id=e.target.closest('[data-delE]')?.dataset.dele;if(!id)return;const x=S.employees.find(v=>v.id===id);ask('Διαγραφή του/της «'+x.name+'»; Οι σταθερές πολυκατοικίες του/της θα γίνουν αυτόματες.',()=>{S.employees=S.employees.filter(v=>v.id!==id);S.leaves=(S.leaves||[]).filter(l=>l.emp!==id);S.buildings.forEach(b=>{if(b.emp===id)b.emp=''});changed()})};
+[['#sStart','start'],['#sTravel','travel'],['#sMax','maxPer'],['#sMin','maxMin'],['#sRot','rotate']].forEach(([s,k])=>$(s).onchange=e=>{S.settings[k]=e.target.type==='number'?+e.target.value:e.target.value;save()});
+$('#bk').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('#bkMsg').textContent='Αντιγράφηκε. Κρατήστε το σε ένα αρχείο κειμένου.'}catch(e){$('#bkX').value=JSON.stringify(S);$('#bkMsg').textContent='Αντιγράψτε το κείμενο από το πλαίσιο.'}};
+$('#rs').onclick=()=>ask('Να αντικατασταθούν ΟΛΑ τα δεδομένα με δοκιμαστικά (demo); Τα τωρινά θα χαθούν.',()=>{S=sample();changed()});
+$('#brL').onchange=async e=>{const id=e.target.dataset.br,v=e.target.value.trim();if(!id||!v)return;const nb=branches.map(b=>b.id===id?{...b,name:v}:b);try{await setDoc(doc(fdb,'meta','branches'),{list:nb});branches=nb;fillCity();$('#brM').textContent='Αποθηκεύτηκε.'}catch(err){$('#brM').textContent=aerr(err)}};
+$('#brF').onsubmit=async e=>{e.preventDefault();const v=$('#brN').value.trim();if(!v)return;const nb=[...branches,{id:'b'+uid(),name:v}];try{await setDoc(doc(fdb,'meta','branches'),{list:nb});branches=nb;fillCity();$('#brN').value='';$('#brM').textContent='Η πόλη «'+v+'» προστέθηκε. Διαλέξτε τη από το μενού πάνω δεξιά για να βάλετε δεδομένα και χρήστες.';rSet()}catch(err){$('#brM').textContent=aerr(err)}};
+$('#clr').onclick=()=>ask('Διαγραφή ΟΛΩΝ των δεδομένων της πόλης «'+cityName()+'» (πολυκατοικίες, υπάλληλοι, άδειες, κλειστές ημέρες); Οι ρυθμίσεις και οι χρήστες μένουν. Δεν αναιρείται.',()=>ask('Σίγουρα; Προτείνεται πρώτα «Λήψη Excel» για αντίγραφο.',()=>{S={...empty(),settings:S.settings};changed();status('Τα δεδομένα διαγράφηκαν')}));
+$('#rsGo').onclick=()=>{try{const x=JSON.parse($('#bkX').value);if(!x.buildings||!x.employees)throw 0;ask('Επαναφορά από το κείμενο; Τα τρέχοντα δεδομένα θα αντικατασταθούν.',()=>{S={...empty(),...x};changed();$('#bkMsg').textContent='Έγινε επαναφορά.'})}catch(e){$('#bkMsg').textContent='Το κείμενο δεν είναι έγκυρο αντίγραφο.'}};
+
+/* ---------- χρήστες ---------- */
+const RL={admin:'Διαχειριστής',shift:'Υπεύθυνος βάρδιας',employee:'Υπάλληλος'};
+const AE={'auth/invalid-credential':'Λάθος email ή κωδικός.','auth/wrong-password':'Λάθος email ή κωδικός.','auth/user-not-found':'Λάθος email ή κωδικός.','auth/invalid-email':'Το email δεν είναι σωστό.','auth/too-many-requests':'Πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά.','auth/network-request-failed':'Δεν υπάρχει σύνδεση στο ίντερνετ.','auth/email-already-in-use':'Υπάρχει ήδη λογαριασμός με αυτό το email.','auth/weak-password':'Ο κωδικός είναι πολύ αδύναμος.','permission-denied':'Δεν έχετε δικαίωμα για αυτή την ενέργεια.','auth/user-disabled':'Ο λογαριασμός είναι απενεργοποιημένος.'};
+const aerr=e=>AE[e?.code]||('Σφάλμα: '+(e?.code||e?.message||e));
+function rUsr(){
+ const eo=sel=>`<option value="">—</option>`+S.employees.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('');
+ $('#uX').innerHTML=eo($('#uX').value);$('#uXl').hidden=$('#uR').value!=='employee';$('#uSl').hidden=$('#uR').value!=='admin';
+ const bn=b=>b==='*'?'Όλες οι πόλεις':cityName(b)||'— χωρίς πόλη';
+ const L=[...users].filter(u=>!isSuper||u.branch===branch||u.branch==='*'||!u.branch).sort((a,b)=>(a.role>b.role)-(a.role<b.role)||String(a.name).localeCompare(b.name,'el'));
+ $('#ut').innerHTML=`<tr><th>Όνομα</th><th>Email</th><th>Πόλη</th><th>Ρόλος</th><th>Υπάλληλος</th><th>Ενεργός</th><th></th></tr>`+L.map(u=>{const self=u.uid===me.uid;
+  return`<tr data-u="${esc(u.uid)}"><td><b>${esc(u.name)}</b>${self?' <span class="chip f">εσείς</span>':''}</td><td>${esc(u.email)}</td><td>${isSuper&&!self?`<select data-uf="branch">${!u.branch?'<option value="">— χωρίς πόλη</option>':''}${branches.map(b=>`<option value="${esc(b.id)}"${u.branch===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}${u.role==='admin'?`<option value="*"${u.branch==='*'?' selected':''}>Όλες οι πόλεις</option>`:''}</select>`:esc(bn(u.branch))}</td><td><select data-uf="role"${self?' disabled':''}>${Object.entries(RL).map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}</select></td><td>${u.role==='employee'?`<select data-uf="empId">${eo(u.empId)}</select>`:'<span class="m">—</span>'}</td><td><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-uf="active"${u.active?' checked':''}${self?' disabled':''}> ${u.active?'Ναι':'Όχι'}</label></td><td><button data-rp="${esc(u.email)}" style="min-height:36px;font-size:14px">Email κωδικού</button></td></tr>`}).join('');
+}
+$('#uR').onchange=()=>{$('#uXl').hidden=$('#uR').value!=='employee';$('#uSl').hidden=$('#uR').value!=='admin'};
+$('#uf').onsubmit=async e=>{e.preventDefault();
+ const name=$('#uN').value.trim(),email=$('#uE').value.trim().toLowerCase(),r=$('#uR').value,emp=$('#uX').value;
+ if(r==='employee'&&!emp){$('#uMsg').textContent='Διαλέξτε σε ποιον υπάλληλο του προγράμματος αντιστοιχεί.';return}
+ $('#uMsg').textContent='Δημιουργία…';
+ try{
+  app2??=initializeApp(cfg,'second');const a2=getAuth(app2);
+  const pw=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(36)).join('')+'Aa1!';
+  const c=await createUserWithEmailAndPassword(a2,email,pw);
+  const ub=isSuper&&r==='admin'&&$('#uS').checked?'*':branch;
+  await setDoc(doc(fdb,'users',c.user.uid),{name,email,role:r,branch:ub,empId:r==='employee'?emp:'',active:true,created:ymd(today)});
+  await signOut(a2);
+  await sendPasswordResetEmail(auth,email);
+  $('#uMsg').textContent='Ο χρήστης «'+name+'» ('+(ub==='*'?'όλες οι πόλεις':cityName(ub))+') δημιουργήθηκε. Στάλθηκε email στο '+email+' για να ορίσει τον κωδικό του (ελέγξτε και τα ανεπιθύμητα).';
+  $('#uN').value='';$('#uE').value='';$('#uS').checked=false;
+ }catch(err){$('#uMsg').textContent=aerr(err)}
+};
+$('#ut').onchange=async e=>{const t=e.target,uid=t.closest('tr[data-u]')?.dataset.u,f=t.dataset.uf;if(!uid||!f)return;
+ const v=f==='active'?t.checked:t.value;try{await updateDoc(doc(fdb,'users',uid),f==='role'&&v!=='employee'?{role:v,empId:''}:f==='branch'?{branch:v,empId:''}:{[f]:v});status('Ο χρήστης ενημερώθηκε')}catch(err){dialog(aerr(err),[])}};
+$('#ut').onclick=async e=>{const em=e.target.closest('[data-rp]')?.dataset.rp;if(!em)return;try{await sendPasswordResetEmail(auth,em);dialog('Στάλθηκε email στο '+em+' για νέο κωδικό.',[])}catch(err){dialog(aerr(err),[])}};
+
+/* ---------- υπάλληλος: το πρόγραμμά μου ---------- */
+function rMe(){
+ const W=myData?.weeks||[];
+ if(!W.length){$('#mwk').textContent='';$('#mg').innerHTML='<div class="card"><div class="empty">Δεν υπάρχει ακόμη πρόγραμμα για εσάς. Θα εμφανιστεί μόλις το ετοιμάσει ο διαχειριστής.</div></div>';$('#mu').textContent='';return}
+ myWk=Math.max(0,Math.min(myWk,W.length-1));const w=W[myWk],m=pd(w.mon),T=ymd(today);
+ $('#mwk').textContent=dd(m)+' – '+dd(addD(m,4))+'/'+addD(m,4).getFullYear();
+ $('#mp').disabled=myWk===0;$('#mn').disabled=myWk===W.length-1;
+ $('#mg').innerHTML=w.days.map((d,i)=>{const tot=d.visits.reduce((s,v)=>s+v.m,0);
+  return`<div class="card${d.off?' off':''}"${d.date===T?' style="border:2px solid var(--pri)"':''}><div class="ch"><span class="nm"><b>${DAYS[i]} ${dd(pd(d.date))}</b>${d.date===T?' <span class="chip">σήμερα</span>':''}<br><span>${d.off?esc(d.closed?'Κλειστά · '+d.closed:d.off):d.visits.length?d.visits.length+' πολυκ. · '+hm(d.visits[0].s)+'–'+hm(d.visits[d.visits.length-1].e):'Ελεύθερος'}</span></span></div>${d.visits.length?`<ol>${d.visits.map(v=>`<li><span class="t">${hm(v.s)}</span><span><span class="n">${esc(v.n)}</span><br><span class="m">${esc(v.a)} · ${v.m}′ · έως ${hm(v.e)}</span></span></li>`).join('')}</ol>`:''}${tot?'':''}</div>`}).join('');
+ $('#mu').textContent='Τελευταία ενημέρωση: '+new Date(myData.at).toLocaleString(LANG==='en'?'en-GB':'el-GR');
+}
+$('#mp').onclick=()=>{myWk--;rMe()};$('#mn').onclick=()=>{myWk++;rMe()};
+$('#mpr').onclick=()=>{const w=myData?.weeks?.[myWk];if(!w)return;const m=pd(w.mon);
+ printHTML(`<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><title>Πρόγραμμα</title><style>${PCSS}</style></head><body><h2>${esc(myData.name)} · εβδομάδα ${dd(m)} – ${dd(addD(m,4))}/${addD(m,4).getFullYear()}</h2>${w.days.map((d,i)=>`<div class="blk"><h3>${DAYS[i]} ${dd(pd(d.date))}</h3>${d.visits.length?`<table><tr><th style="width:18%">Ώρα</th><th>Πολυκατοικία</th><th style="width:18%">Περιοχή</th><th style="width:18%">Υπογραφή</th></tr>${d.visits.map(v=>`<tr><td>${hm(v.s)}–${hm(v.e)}</td><td>${esc(v.n)}</td><td>${esc(v.a)}</td><td></td></tr>`).join('')}</table>`:'<p>'+esc(d.off?(d.closed?'Κλειστά · '+d.closed:d.off):'Ελεύθερος')+'</p>'}</div>`).join('')}</body></html>`)};
+
+/* ---------- σύνδεση ---------- */
+const aMsg=t=>{$('#aM').textContent=t};
+async function showAuth(){
+ document.body.removeAttribute('data-role');$('#who').hidden=true;$('#auth').hidden=false;status('');
+ let setup=true;try{setup=(await getDoc(doc(fdb,'meta','setup'))).exists()}catch(e){}
+ $('#lgf').hidden=!setup;$('#suf').hidden=setup;$('#aT').textContent=setup?'Σύνδεση':'Πρώτη ρύθμιση';
+}
+$('#lgf').onsubmit=async e=>{e.preventDefault();aMsg('Σύνδεση…');try{await signInWithEmailAndPassword(auth,$('#aE').value.trim(),$('#aP').value);aMsg('')}catch(err){aMsg(aerr(err))}};
+$('#fg').onclick=async()=>{const em=$('#aE').value.trim();if(!em){aMsg('Γράψτε πρώτα το email σας και πατήστε ξανά.');return}try{await sendPasswordResetEmail(auth,em);aMsg('Αν υπάρχει λογαριασμός με αυτό το email, στάλθηκε σύνδεσμος για νέο κωδικό. Ελέγξτε και τα ανεπιθύμητα.')}catch(err){aMsg(aerr(err))}};
+$('#suf').onsubmit=async e=>{e.preventDefault();
+ if($('#sP').value!==$('#sP2').value){aMsg('Οι δύο κωδικοί δεν είναι ίδιοι.');return}
+ aMsg('Δημιουργία…');busy=true;
+ try{const c=await createUserWithEmailAndPassword(auth,$('#sE').value.trim().toLowerCase(),$('#sP').value);
+  const bt=writeBatch(fdb);bt.set(doc(fdb,'meta','setup'),{by:c.user.uid,at:new Date().toISOString()});
+  bt.set(doc(fdb,'users',c.user.uid),{name:$('#sN').value.trim(),email:c.user.email,role:'admin',branch:'*',empId:'',active:true,created:ymd(today)});
+  await bt.commit();busy=false;aMsg('');onUser(c.user);
+ }catch(err){busy=false;aMsg(aerr(err))}};
+$('#lo').onclick=()=>signOut(auth);
+
+function start(){
+ if(!cfg||!cfg.apiKey){document.body.innerHTML='<div style="padding:24px;font:16px system-ui"><h2>Λείπουν οι ρυθμίσεις Firebase</h2><p>Ανοίξτε το αρχείο <b>config.js</b> και συμπληρώστε τα στοιχεία του Firebase project σας (δείτε το README).</p></div>';return}
+ const app=initializeApp(cfg);auth=getAuth(app);fdb=getFirestore(app);
+ onAuthStateChanged(auth,u=>{if(!busy)onUser(u)});
+}
+async function onUser(u){
+  unsubs.forEach(f=>f());unsubs=[];dataUnsubs.forEach(f=>f());dataUnsubs=[];S=null;me=null;role='';isSuper=false;
+  if(!u){showAuth();return}
+  let ud=null;try{ud=await getDoc(doc(fdb,'users',u.uid))}catch(e){}
+  if(!ud||!ud.exists()||!ud.data().active){await showAuth();aMsg('Ο λογαριασμός '+(u.email||'')+' δεν είναι ενεργός. Επικοινωνήστε με τον διαχειριστή.');await signOut(auth);return}
+  me={uid:u.uid,...ud.data()};role=me.role;
+  if(!me.branch){await showAuth();aMsg('Ο λογαριασμός σας δεν έχει οριστεί σε πόλη. Επικοινωνήστε με τον διαχειριστή.');await signOut(auth);return}
+  isSuper=role==='admin'&&me.branch==='*';
+  if(isSuper)document.body.dataset.super='1';else document.body.removeAttribute('data-super');
+  try{const bd=await getDoc(doc(fdb,'meta','branches'));branches=bd.exists()&&bd.data().list?.length?bd.data().list:DEF_BR;if(isSuper&&!bd.exists())await setDoc(doc(fdb,'meta','branches'),{list:DEF_BR})}catch(e){branches=DEF_BR}
+  let last='';try{last=localStorage.getItem('crew-branch')||''}catch(e){}
+  branch=isSuper?(branches.some(b=>b.id===last)?last:branches[0].id):me.branch;
+  $('#auth').hidden=true;document.body.dataset.role=role;$('#who').hidden=false;$('#whoN').textContent=me.name+' · '+(RL[role]||role);
+  fillCity();
+  if(role==='employee'){
+   $$('main>section').forEach(x=>x.hidden=x.id!=='me');
+   if(!me.empId){$('#mg').innerHTML='<div class="card"><div class="empty">Ο λογαριασμός σας δεν έχει συνδεθεί ακόμη με υπάλληλο του προγράμματος. Επικοινωνήστε με τον διαχειριστή.</div></div>';status('');return}
+   status('Φόρτωση…');
+   unsubs.push(onSnapshot(myRef(me.empId),sn=>{myData=sn.exists()?sn.data():null;status('');rMe()},er=>status(aerr(er))));
+   return;
+  }
+  $('#me').hidden=true;
+  if((tab==='set'||tab==='usr')&&role!=='admin')tab='prog';
+  $$('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));$$('main>section').forEach(x=>x.hidden=x.id!==tab);
+  openBranch(branch);
+}
+function fillCity(){
+ $('#cityN').textContent=branch==='*'?'':cityName();
+ const c=$('#city');c.hidden=!isSuper;
+ if(isSuper)c.innerHTML=branches.map(b=>`<option value="${esc(b.id)}"${b.id===branch?' selected':''}>${esc(b.name)}</option>`).join('');
+}
+$('#city').onchange=e=>{try{localStorage.setItem('crew-branch',e.target.value)}catch(er){}openBranch(e.target.value)};
+let dataUnsubs=[];
+async function openBranch(b){
+  dataUnsubs.forEach(f=>f());dataUnsubs=[];
+  clearTimeout(saveT);pending=false;branch=b;S=null;fillCity();
+  $('#out').innerHTML='';$('#sum').innerHTML='';$('#wr').innerHTML='';
+  status('Φόρτωση '+cityName()+'…');
+  let first=true;
+  dataUnsubs.push(onSnapshot(stRef(b),sn=>{
+   if(b!==branch||pending||sn.metadata.hasPendingWrites)return;
+   if(sn.exists()){const d=sn.data();S={...empty(),...d,settings:{...empty().settings,...d.settings}}}
+   else{S=empty();if(role==='admin')setDoc(stRef(b),S).catch(()=>{})}
+   status(sn.metadata.fromCache?'Χωρίς σύνδεση · εμφανίζονται αποθηκευμένα':'Συνδεδεμένο');render();
+   if(first){first=false;publishMy()}
+  },er=>status(aerr(er))));
+  if(role==='admin'){const q=isSuper?collection(fdb,'users'):query(collection(fdb,'users'),where('branch','==',me.branch));
+   dataUnsubs.push(onSnapshot(q,qs=>{users=qs.docs.map(d=>({uid:d.id,...d.data()}));if(tab==='usr'&&S)rUsr()},er=>{}));}
+}
+start();
+}
+</script>
+</body>
+</html>
